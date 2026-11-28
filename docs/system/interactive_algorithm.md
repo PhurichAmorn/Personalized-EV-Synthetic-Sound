@@ -66,9 +66,11 @@ champion was often a recent lucky winner) and the four starts anchoring the resu
 Goal: one rule for every pair, easy to explain: no starts, no champion, no phases, no refinement stage.
 
 - **Pair 1:** the Glass start, Rising vs Evolving (as Building blocks).
-- **Pairs 2-17:** A = the best guess, the sound with the highest posterior mean of the Bayesian Bradley-Terry model over block features;
-  B = the sound one Thompson sample of the taste (half spread) likes best. Both come from 1000 random sounds that pass the safe-area table,
-  drawn once per session. A and B must be clearly different (another top texture or pitch, or an octave-band gap of at least 0.5: a guess
+- **Length:** the motion choice, then 20 comparisons (16 until 2026-11-28; the pair-choice benchmark found +0.035 top-10% for 20 over 17
+  pairs in all). The app shows the motion choice as its own step and counts only the 20. Best pair (EUBO) uses the same length.
+- **Comparisons 1-20:** A = the best guess, the sound with the highest posterior mean of the Bayesian Bradley-Terry model over block features;
+  B = the sound one Thompson sample of the taste (half spread) likes best. Both come from every sound that passes the safe-area table
+  (15,614 with the current table; the model scores all of them each pair). A and B must be clearly different (another top texture or pitch, or an octave-band gap of at least 0.5: a guess
   between the 0.35 heard in quiet listening and pairs reported as only slightly different while driving, 0.45-0.49). A pair is never played
   twice. Both good / Neither: equal, and both beat / lose to a neutral sound.
 - **Behaviour.** Early pairs are spread out (the model knows little); later pairs narrow by themselves. The best guess returns while it keeps
@@ -81,7 +83,17 @@ Goal: one rule for every pair, easy to explain: no starts, no champion, no phase
 - **Export.** `evaluation` (below); each answered pair row has `roles` (id -> guess / explore) for that pair, because a candidate's
   `origin` is only the role of its first pair.
 
-### Blind evaluation after the session (`experiment/evaluation.py`, Best guess only)
+### Best pair search (`source-blocks-eubo-v1`, `EUBOBlocks`): tried 2026-11-28, not offered
+
+The Best guess session with one change: each pair is the pair whose better sound is best on average over 200 posterior draws of the taste,
+E[max(u(A), u(B))] (EUBO, Lin et al. 2022), searched among the top 100 sounds by posterior mean and the top 100 by mean + 2 SD. A is the
+pair's higher-mean sound. Model, sounds, shared rules, podium and evaluation are Best guess's. Chosen from the pair-choice benchmark
+([results](../research/benchmark_guess_results.md)): it found a top-10% sound more often at 17-30 pairs, and in simulation a sound from the
+previous pair returns in 42% of pairs against 66% for Best guess. Taken out of the app the same day: in two test drives it
+settled on one top texture within 1-7 pairs (bell or synth for most of the session; brightness 3 levels in one), while Best guess tried
+five textures first. Its shortlist (top sounds by mean) becomes one texture after one or two answers. Best guess stays the standard.
+
+### Blind evaluation after the session (`experiment/evaluation.py`, Best guess and Best pair)
 
 After Fukumoto (2026), *A Cross-modal Interactive Genetic Algorithm for Aroma Blending and Parametric Musical Melody Generation*, IJAE
 (doi 10.5057/ijae.IJAE-D-26-00011), which compared the best of generation 0 with the best of generation 9, blind, with a two-tailed

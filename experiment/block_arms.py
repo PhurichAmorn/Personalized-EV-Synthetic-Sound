@@ -113,7 +113,6 @@ class DuelMixin:
         return cand[a], cand[next(int(k) for k in np.argsort(-f2) if k != a and self._clear(cand[a], cand[k]))]
 
 
-GUESS_POOL = 1000  # random valid sounds drawn once per session: the space the model's best guess and challengers come from
 GUESS_MIN_GAP = .5  # octave-band gap a pair needs (another top texture or pitch always counts as different). ponytail: a guess between
 # .35 (heard in quiet listening, 2026-11-21) and pairs reported as "slight difference" while driving (.45-.49, 2026-11-27); check by ear in BeamNG
 
@@ -137,9 +136,24 @@ class GuessBlocks(BlockDiscovery):
     space), B = the sound one Thompson sample of the taste likes best, clearly different from A. The pair-2 winner is the evaluation baseline;
     the podium #1 (posterior mean over the sounds heard) is the evaluated final."""
     policy = 'source-blocks-guess-v1'
-    _random_sounds = FreeMixin._random_sounds
+    SUMMARIES = ('Best guess', 'Might be better (Thompson sample)')  # candidate origin of A and B
+    adaptive = 14  # 20 comparisons after the motion choice (6 + 14; 21 screens with it), standard since 2026-11-28: the pair-choice benchmark
+    # found +.035 top-10% for 20 pairs over 17. The motion choice is shown apart (SourceSearch.tsx) and not counted.
+    def _all_sounds(self):
+        """Every sound the safe-area table allows (body x top x partner x level x pitch x brightness step x synth knobs, each distinct sound
+        once), as the benchmark's ground truth (sb.pool / tools/benchmark_blocks.py truth()). Scored in full each pair: 2026-11-27, replaced
+        1000 random ones (a number carried over from Building blocks); a finite space this small is normally scored in full."""
+        import itertools
+        out, seen = [], set()
+        sounds = ({'body': body, 'top': top, 'level': level, 'pitch': pitch, 'brightness': br, 'partner': partner, **knobs}
+                  for body, top, level, pitch, br in itertools.product(sb.BODIES, sb.TOPS, sb.TOP_LEVELS, range(len(sb.PITCHES)), BRIGHTNESS_GRID)
+                  for partner in (None, *sb.PARTNERS.get(top, ())) for knobs in sb.knob_settings(top))
+        for s in sounds:
+            r = self._recipe(s)
+            if r and (k := sb.key(r['blocks']) + f"|{r['blocks']['brightness']}") not in seen: seen.add(k); out.append(r)
+        return out
     def start(self, motion=None):
-        with self.lock: self.space = None; self.roles = None
+        with self.lock: self.space = None; self.roles = None; self.ids = []
         super().start(motion)
     def _after_pair(self):
         """The answered pair's roles go into its history row (roles: id -> 'guess' / 'explore'): a sound keeps the origin of its first pair, so
@@ -153,21 +167,29 @@ class GuessBlocks(BlockDiscovery):
         if mp and self.completed < mp: return super()._proposals()  # the motion pair, as Building blocks
         rows = self._choices()
         if mp and self.completed == mp: self._set_motion(rows[:mp])
-        if self.space is None:
-            self.space = self._random_sounds(GUESS_POOL)
-            self.X = np.array([self._features(r) for r in self.space])
+        if self.space is None: self._build_space()
         self.check_parent = None
-        ids = [self._id(r) for r in self.space]; ok = [i not in self.excluded for i in ids]
-        mean = self.X @ self._weights(); self._sample(); sample = self.X @ self._w_sample
-        tie = np.array([self.rng.random() for _ in ids]) * 1e-9  # before any answer every sound is equal: a random one
-        a = max((k for k in range(len(ids)) if ok[k]), key=lambda k: mean[k] + tie[k], default=None)
-        if a is None: return []
-        met = {frozenset(r['pair']) for r in rows}
-        b = next((k for k in np.argsort(-(sample + tie)) if k != a and ok[k] and frozenset((ids[a], ids[k])) not in met and self._clear(self.space[a], self.space[k])), None)
-        if b is None: return []
-        self.rematch = [self._add(self.space[a], {'kind': 'guess', 'summary': 'Best guess'}), self._add(self.space[b], {'kind': 'explore', 'summary': 'Might be better (Thompson sample)'})]
+        self.ok = np.array([i not in self.excluded for i in self.ids]); self.met = {frozenset(r['pair']) for r in rows}
+        self.tie = np.array([self.rng.random() for _ in self.ids]) * 1e-9  # before any answer every sound is equal: a random one
+        a, b = self._pick()
+        if a is None or b is None: return []
+        self.rematch = [self._add(self.space[a], {'kind': 'guess', 'summary': self.SUMMARIES[0]}), self._add(self.space[b], {'kind': 'explore', 'summary': self.SUMMARIES[1]})]
         self.roles = {self.rematch[0]: 'guess', self.rematch[1]: 'explore'}
         return []
+    def _build_space(self):
+        self.space = self._all_sounds(); self.X = np.array([self._features(r) for r in self.space]); self.ids = [self._id(r) for r in self.space]
+    def _first(self, score):
+        """Index of the playable sound with the highest score."""
+        return max((k for k in range(len(self.ids)) if self.ok[k]), key=lambda k: score[k] + self.tie[k], default=None)
+    def _partner(self, a, score):
+        """Index of the highest-scoring sound that can be played against a: another sound, clearly different, not a pair already played."""
+        if a is None: return None
+        return next((k for k in np.argsort(-(score + self.tie)) if k != a and self.ok[k] and frozenset((self.ids[a], self.ids[k])) not in self.met
+                     and self._clear(self.space[a], self.space[k])), None)
+    def _pick(self):
+        """A = best guess (posterior mean), B = best under one Thompson sample. Benchmark arms (tools/benchmark_blocks.py) override this."""
+        a = self._first(self.X @ self._weights()); self._sample()
+        return a, self._partner(a, self.X @ self._w_sample)
     def _rank_finalists(self):
         """Podium: the heard sounds (in the chosen motion) by posterior mean, never one that lost every time, each clearly different, at most
         BLOCK_PER_TOP per top texture."""
@@ -187,11 +209,39 @@ class GuessBlocks(BlockDiscovery):
         data['evaluation'] = {'baseline': self.baseline(), 'final': self.finalists[0] if self.finalists else None}
         data['note'] = ('Best guess vs might-be-better (2026-11-27). Pair 1 Rising vs Evolving on the Glass start (Both good or Neither keep Rising). '
             f'Then every pair: A = the best guess (highest posterior mean of a Bayesian Bradley-Terry model over {len(BLOCK_FEATURE_NAMES)} block features, '
-            f'among {GUESS_POOL} random sounds that pass the safe-area table, drawn once per session), B = the sound one Thompson sample of the taste '
+            f'among all {len(self.space or ())} sounds that pass the safe-area table), B = the sound one Thompson sample of the taste '
             f'(half spread) likes best, clearly different from A (another top texture or pitch, or octave-band gap >= {GUESS_MIN_GAP}), never a pair already played. '
             'No starts, no champion, no phases. Both good / Neither: equal, and both beat / lose to a neutral sound. Podium: heard sounds by posterior mean, '
             'a sound that never won left out, clearly different, at most 2 per top texture. evaluation: baseline = pair-2 winner, final = podium #1. '
             'Each answered pair row has roles (id -> guess / explore) for that pair; a candidate\'s origin is only the role of its first pair.')
+        return data
+
+
+class EUBOBlocks(GuessBlocks):
+    """Not offered in the app (2026-11-28): in the experimenter's two test drives it settled on one top texture within 1-7 pairs (bell in
+    14 of pairs 3-16), where Best guess tried five textures first; kept for the benchmark arm 'geubo'.
+    EUBO (Lin et al. 2022), adopted for testing 2026-11-28 after the pair-choice benchmark (docs/research/benchmark_guess_results.md: top-10%
+    .77 vs Best guess .69 at 17 pairs, no-bias listener). Same session, model, sounds, final and evaluation as Best guess; only the pair differs:
+    the pair whose better sound is best on average over posterior draws of the taste, E[max(u(A), u(B))]. A = the one with the higher mean."""
+    policy = 'source-blocks-eubo-v1'
+    SUMMARIES = ('EUBO pair (higher mean)', 'EUBO pair')
+    DRAWS, TOP = 200, 100  # ponytail: pairs only among the top 100 by mean and top 100 by mean + 2 SD (all 15,614^2 pairs is too many)
+    def _pick(self):
+        mean, cov = self._posterior(); m = self.X @ mean; sd = np.sqrt(np.maximum(np.einsum('ij,jk,ik->i', self.X, cov, self.X), 1e-12))
+        ok = np.flatnonzero(self.ok); cand = list(dict.fromkeys([*ok[np.argsort(-(m + self.tie)[ok])[:self.TOP]], *ok[np.argsort(-(m + 2 * sd + self.tie)[ok])[:self.TOP]]]))
+        W = np.random.default_rng(self.rng.randrange(2 ** 32)).multivariate_normal(mean, cov, self.DRAWS, method='cholesky'); U = self.X[cand] @ W.T
+        score = np.array([np.maximum(U[i][None], U).mean(1) for i in range(len(cand))]); np.fill_diagonal(score, -np.inf)
+        for flat in np.argsort(-score, axis=None):
+            i, j = divmod(int(flat), len(cand))
+            if i < j: continue
+            a, b = cand[i], cand[j]
+            if frozenset((self.ids[a], self.ids[b])) not in self.met and self._clear(self.space[a], self.space[b]): return (a, b) if m[a] >= m[b] else (b, a)
+        return None, None
+    def export(self):
+        data = super().export()
+        data['note'] = data['note'].replace('Best guess vs might-be-better (2026-11-27).', 'EUBO pairs (2026-11-28), otherwise as Best guess (2026-11-27).').replace(
+            'Then every pair: A = the best guess', 'Then every pair: the pair with the highest E[max(u(A), u(B))] over 200 posterior draws, among the top 100 sounds by '
+            'posterior mean and the top 100 by mean + 2 SD; A = its higher-mean sound. (Best guess for comparison: A = the best guess')
         return data
 
 

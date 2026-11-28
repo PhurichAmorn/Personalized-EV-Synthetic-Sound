@@ -14,7 +14,7 @@ class DesktopBridge:
         # Per session (2026-11-27): 'blocks-guess' = Best guess vs might-be-better (experiment/block_arms.py GuessBlocks), the standard
         # session with the blind evaluation; 'blocks' = Building blocks (experiment/source_search.py), the previous session, kept as a fallback.
         # The other searches (Sound families, Sound map, the Building blocks variants) are no longer offered; their code stays for the benchmarks.
-        self.searches = {'blocks-guess': GuessBlocks(), 'blocks': BlockDiscovery()}
+        self.searches = {'blocks-guess': GuessBlocks(), 'blocks': BlockDiscovery()}  # Best pair (EUBOBlocks) offered 2026-11-28 only: narrowed too early (docs/research/benchmark_guess_results.md)
         self.source_discovery = self.searches['blocks-guess']
         self.history = SourceHistory(self.source_discovery)
         self.evaluation = Evaluation(self.history)  # blind baseline-vs-final rating after a session
