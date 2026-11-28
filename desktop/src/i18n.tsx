@@ -43,6 +43,8 @@ const JA: Record<string, string> = {
   'Broad sound discovery': 'サウンド探索',
   '{n} / {total} comparisons': '{n} / {total} 回の比較',
   'Motion choice': '動きの選択',
+  'Prefer {x}': '{x} が好き',
+  'Your pick ({x})': 'あなたの選択（{x}）',
   'Final round {n} / {total} · ': '決勝 {n} / {total} · ',
   'New session': '新しいセッション',
   'Start session': 'セッション開始',

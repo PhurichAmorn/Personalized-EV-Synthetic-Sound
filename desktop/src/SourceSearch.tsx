@@ -41,12 +41,15 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
   type NowPlaying = { id: string; kind: 'final' | 'sound' | 'pick'; x?: string; previous?: boolean }
   const [nowPlaying, setNowPlaying] = useState<NowPlaying | null>(null)
   const t = useT(), lang = useLang()
+  // The motion choice (Rising vs Evolving) is not a search pair: its sounds are named by motion and it has no Neither / Both good.
+  const motionStep = !!discovery?.active && (discovery.step ?? discovery.completed) < (discovery.motionPairs ?? 0)
+  const motionName = (c?: DiscoveryCandidate) => (c?.recipe as { motion?: string } | undefined)?.motion === 'evolving' ? 'Evolving' : 'Rising'
   const nowPlayingText = (() => {
     if (!nowPlaying) return ''
     let text = ''
     if (nowPlaying.kind === 'final') text = t('Your sound')
-    else if (nowPlaying.kind === 'sound') text = t('Sound {x}', { x: nowPlaying.x ?? '' }).trim()
-    else if (nowPlaying.kind === 'pick') text = t('Your pick (Sound {x})', { x: nowPlaying.x ?? '' })
+    else if (nowPlaying.kind === 'sound') text = nowPlaying.x === 'A' || nowPlaying.x === 'B' || !nowPlaying.x ? t('Sound {x}', { x: nowPlaying.x ?? '' }).trim() : t(nowPlaying.x)
+    else if (nowPlaying.kind === 'pick') text = nowPlaying.x === 'A' || nowPlaying.x === 'B' ? t('Your pick (Sound {x})', { x: nowPlaying.x }) : t('Your pick ({x})', { x: t(nowPlaying.x ?? '') })
     if (nowPlaying.previous) text = t('Previous {label}', { label: text })
     return text
   })()
@@ -97,7 +100,7 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
     if (discovery?.active && !sessionReady) return
     void onCommand('sourceDiscoveryPlayed', { id: candidate.id })  // every press, for the record (heard() needs driving)
     const token = ++auditionSequence.current; heard.current.delete(candidate.id); setAudition(candidate.id); setReadyAudition(null); setError('')
-    try { const ready = await onAudition(candidate, 'driving'); if (token === auditionSequence.current) { if (ready === true) { setReadyAudition(candidate.id); setNowPlaying({ id: candidate.id, kind: 'sound', x: discovery?.pair[0]?.id === candidate.id ? 'A' : discovery?.pair[1]?.id === candidate.id ? 'B' : '' }) } else setError(typeof ready === 'string' ? `Candidate audio failed: ${ready}` : 'Candidate audio could not start. Try replaying it.') } }
+    try { const ready = await onAudition(candidate, 'driving'); if (token === auditionSequence.current) { if (ready === true) { setReadyAudition(candidate.id); setNowPlaying({ id: candidate.id, kind: 'sound', x: motionStep ? motionName(candidate) : discovery?.pair[0]?.id === candidate.id ? 'A' : discovery?.pair[1]?.id === candidate.id ? 'B' : '' }) } else setError(typeof ready === 'string' ? `Candidate audio failed: ${ready}` : 'Candidate audio could not start. Try replaying it.') } }
     catch (problem) { if (token === auditionSequence.current) setError(problem instanceof Error ? problem.message : 'Audition failed.') }
   }
   // After the session the final sound keeps playing (through the last question and the thank-you), labelled as the driver's sound.
@@ -135,7 +138,7 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
     const pick = choice === 'A' ? discovery.pair[0] : choice === 'B' ? discovery.pair[1] : null
     setPending(true);setAudition(null);auditionSequence.current++
     if (choice === 'neither') { onStop(); setNowPlaying(null) }
-    else if (pick) { if (nowPlaying?.id !== pick.id) void onAudition(pick, 'driving'); setNowPlaying({ id: pick.id, kind: 'pick', x: choice }) }
+    else if (pick) { if (nowPlaying?.id !== pick.id) void onAudition(pick, 'driving'); setNowPlaying({ id: pick.id, kind: 'pick', x: motionStep ? motionName(pick) : choice }) }
     else if (nowPlaying) setNowPlaying({ ...nowPlaying, previous: true })
     try { await onCommand(final ? 'sourceDiscoveryPlayoff' : 'sourceDiscoveryFeedback', { choice, context: { ...onContext(), speedPeaks: { ...speedPeaks.current } } }) }
     finally { setPending(false) }
@@ -194,7 +197,7 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
         {!discovery.busy && <>
         <div className="source-search-candidates" role="group" aria-label="Source A and B">
           {discovery.pair.map((candidate, index) => <div key={candidate.id} className="source-search-candidate">
-            <button type="button" className={'control source-search-listen' + (audition === candidate.id ? ' selected' : '')} disabled={!sessionReady} aria-pressed={audition === candidate.id} onClick={() => listen(candidate)}><strong>{t('Sound {x}', { x: index === 0 ? 'A' : 'B' })}</strong></button>
+            <button type="button" className={'control source-search-listen' + (audition === candidate.id ? ' selected' : '')} disabled={!sessionReady} aria-pressed={audition === candidate.id} onClick={() => listen(candidate)}><strong>{motionStep ? t(motionName(candidate)) : t('Sound {x}', { x: index === 0 ? 'A' : 'B' })}</strong></button>
             {!choosing && (() => {
               // One-line like/dislike slider, stored as 1-7. Unrated until touched: clicking or a key press on the neutral start position also counts.
               const value = ratings[candidate.id], set = (next: number) => setRatings(current => ({ ...current, [candidate.id]: next }))
@@ -208,7 +211,7 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
             })()}
           </div>)}
         </div>
-        {choosing ? <div className="source-search-preferences" role="group" aria-label={final ? 'Final round preference' : 'Preference'}>{ANSWERS.map(([value, label]) => <button key={value} type="button" className={'control' + (choice === value ? ' selected' : '')} aria-pressed={choice === value} disabled={pending || !sessionReady} onClick={() => void submitChoice(value)}>{t(label)}</button>)}</div>
+        {choosing ? <div className="source-search-preferences" role="group" aria-label={final ? 'Final round preference' : 'Preference'}>{(motionStep ? ANSWERS.slice(0, 2) : ANSWERS).map(([value, label]) => <button key={value} type="button" className={'control' + (choice === value ? ' selected' : '')} aria-pressed={choice === value} disabled={pending || !sessionReady} onClick={() => void submitChoice(value)}>{motionStep ? t('Prefer {x}', { x: t(motionName(discovery.pair[value === 'A' ? 0 : 1])) }) : t(label)}</button>)}</div>
         : <div className="source-search-preferences"><button type="button" className="control" disabled={!ready} onClick={() => void feedback()}>{t('Next')}</button></div>}
         </>}
         {discovery.error && <p role="alert" className="mt-3 text-sm text-red-300">{discovery.error} <button type="button" className="control" disabled={discovery.busy} onClick={() => void onCommand('sourceDiscoveryRetry')}>{t('Retry preparation')}</button></p>}
