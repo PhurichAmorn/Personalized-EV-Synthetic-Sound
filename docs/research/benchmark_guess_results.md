@@ -112,6 +112,9 @@ Reading:
   more pairs, so it matters most for a short drive.
 - Psycho oracle: Best guess is not monotone in budget (no bias .73 at 17, .67 at 20, .70 at 30); EUBO is (.81, .90, .87 is within noise
   at 30). Not investigated.
+- **Decision after two test drives (2026-11-28): Best guess stays.** EUBO was offered as 'Best pair' and narrowed to one top texture
+  within 1-7 pairs (14 bell-bell pairs in a row in one drive); the driver preferred Best guess's variety. The benchmark's fixed-taste
+  listener does not model a driver who is still forming a preference, which favours fast narrowing. A per-texture shortlist was not tried.
 - EUBO here is approximate: pairs only among about 200 top sounds (top 100 by mean, top 100 by mean + 2 SD), 200 posterior draws.
 
 ## Limits

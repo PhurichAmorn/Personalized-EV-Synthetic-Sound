@@ -83,13 +83,15 @@ Goal: one rule for every pair, easy to explain: no starts, no champion, no phase
 - **Export.** `evaluation` (below); each answered pair row has `roles` (id -> guess / explore) for that pair, because a candidate's
   `origin` is only the role of its first pair.
 
-### Best pair search (`source-blocks-eubo-v1`, `EUBOBlocks`): testing since 2026-11-28
+### Best pair search (`source-blocks-eubo-v1`, `EUBOBlocks`): tried 2026-11-28, not offered
 
 The Best guess session with one change: each pair is the pair whose better sound is best on average over 200 posterior draws of the taste,
 E[max(u(A), u(B))] (EUBO, Lin et al. 2022), searched among the top 100 sounds by posterior mean and the top 100 by mean + 2 SD. A is the
 pair's higher-mean sound. Model, sounds, shared rules, podium and evaluation are Best guess's. Chosen from the pair-choice benchmark
 ([results](../research/benchmark_guess_results.md)): it found a top-10% sound more often at 17-30 pairs, and in simulation a sound from the
-previous pair returns in 42% of pairs against 66% for Best guess. Not yet tested with drivers.
+previous pair returns in 42% of pairs against 66% for Best guess. Taken out of the app the same day: in two test drives it
+settled on one top texture within 1-7 pairs (bell or synth for most of the session; brightness 3 levels in one), while Best guess tried
+five textures first. Its shortlist (top sounds by mean) becomes one texture after one or two answers. Best guess stays the standard.
 
 ### Blind evaluation after the session (`experiment/evaluation.py`, Best guess and Best pair)
 
