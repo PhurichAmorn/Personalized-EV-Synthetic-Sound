@@ -194,7 +194,7 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
       </div>}
       {discovery?.active ? <>
         {final && <p className="mt-3 text-sm text-neutral-300" role="status">{t('Final round: your four finalists, compared head to head. Pick the one you prefer.')}</p>}
-        {!discovery.busy && <>
+        {discovery.busy || pending ? <p className="mt-4 flex items-center gap-2 text-sm text-neutral-300" role="status"><span className="spinner" aria-hidden="true" />{t('Preparing the next pair…')}</p> : <>  {/* after an answer the next pair takes a moment (the first one builds the sound list): show it, not a frozen pair */}
         <div className="source-search-candidates" role="group" aria-label="Source A and B">
           {discovery.pair.map((candidate, index) => <div key={candidate.id} className="source-search-candidate">
             <button type="button" className={'control source-search-listen' + (audition === candidate.id ? ' selected' : '')} disabled={!sessionReady} aria-pressed={audition === candidate.id} onClick={() => listen(candidate)}><strong>{motionStep ? t(motionName(candidate)) : t('Sound {x}', { x: index === 0 ? 'A' : 'B' })}</strong></button>
