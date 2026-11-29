@@ -137,8 +137,8 @@ class GuessBlocks(BlockDiscovery):
     the podium #1 (posterior mean over the sounds heard) is the evaluated final."""
     policy = 'source-blocks-guess-v1'
     SUMMARIES = ('Best guess', 'Might be better (Thompson sample)')  # candidate origin of A and B
-    adaptive = 14  # 20 comparisons after the motion choice (6 + 14; 21 screens with it), standard since 2026-11-28: the pair-choice benchmark
-    # found +.035 top-10% for 20 pairs over 17. The motion choice is shown apart (SourceSearch.tsx) and not counted.
+    adaptive = 24  # 30 comparisons after the motion choice (6 + 24; 31 screens with it), since 2026-11-29: the pair-choice benchmark found +.07
+    # top-10% for 30 pairs over 20 (+.035 for 20 over 17). The motion choice is shown apart (SourceSearch.tsx) and not counted.
     def _all_sounds(self):
         """Every sound the safe-area table allows (body x top x partner x level x pitch x brightness step x synth knobs, each distinct sound
         once), as the benchmark's ground truth (sb.pool / tools/benchmark_blocks.py truth()). Scored in full each pair: 2026-11-27, replaced
