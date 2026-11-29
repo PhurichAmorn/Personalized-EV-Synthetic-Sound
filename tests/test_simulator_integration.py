@@ -52,7 +52,7 @@ class SimulatorIntegrationTests(unittest.TestCase):
     def test_real_elapsed_time_drives_model_and_smoothing(self):
         self.controller.toggle()
         self.controller.throttle = 1
-        expected = VehicleModel.from_name('BeamNG Vivace E')
+        expected = VehicleModel.from_name('BeamNG eSBR300')
         expected.update(1, 0, 0.07)
         self.tick(0.07)
         self.assertAlmostEqual(self.controller.speed, expected.speed, places=7)
@@ -161,7 +161,7 @@ class SimulatorIntegrationTests(unittest.TestCase):
         self.assertEqual(self.controller.vehicleNames, ['BeamNG Vivace E', 'BeamNG eSBR300'])
         for name in VehicleModel.available_names():
             self.controller.selectVehicle(name)
-            self.assertEqual(self.controller.selectedVehicle, 'BeamNG Vivace E')
+            self.assertEqual(self.controller.selectedVehicle, 'BeamNG eSBR300')
         for name in self.controller.vehicleNames:
             self.controller.selectVehicle(name)
             self.assertEqual(self.controller.selectedVehicle, name)
