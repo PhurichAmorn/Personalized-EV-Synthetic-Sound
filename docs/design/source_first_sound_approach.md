@@ -4,7 +4,7 @@
 
 This is the proposed second sound-generation method. It guides an original sound material first, then evaluates a renderer and vehicle-state mapping for that material. It is separate from the existing procedural oscillator method in [Sound behavior](../system/sound_behavior.md).
 
-**Status:** design and listening exploration. The app has no source-first vehicle renderer yet. The dashboard's Rising Organ Preview is a standalone WAV, not a mapped sound or a personalization candidate.
+**Status:** in use in the browser sound path. Personalize sound sessions build their sounds from building blocks and play them through the browser granular player while driving, and the dashboard's Rising / Evolving buttons play the driver's saved sound the same way, with the native engine muted (see [Sound behavior](../system/sound_behavior.md#browser-source-path)). The native procedural engine stays as the baseline themes. The sections below are the design notes and listening experiments that led there.
 
 ## Intended outcome
 

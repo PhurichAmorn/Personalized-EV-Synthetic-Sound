@@ -4,7 +4,7 @@
 
 The desktop app receives EVS1 UDP telemetry from the BeamNG protocol mod and drives its existing sound engine from that data. Choosing **BeamNG** at startup opens only an always-on-top overlay showing live telemetry, Start/Stop, and the existing sound personalization flow.
 
-The app does **not** mute BeamNG's stock drivetrain audio. The mod also tries to silence BeamNG's AVAS pedestrian warning, but this is not confirmed to work in game. The sound plays through the desktop app's audio output, so stock drivetrain sound may overlap. A safe, target-vehicle-only BeamNG sound blend hook is still unverified; this prototype does not change vehicle audio or physics. The FMOD design below remains a future in-game integration option.
+The sound plays through the desktop app's audio output, alongside BeamNG's own audio; this prototype does not change BeamNG's vehicle audio or physics. The FMOD design below remains a future in-game integration option.
 
 ## Run the current prototype
 
@@ -14,7 +14,7 @@ The app does **not** mute BeamNG's stock drivetrain audio. The mod also tries to
 4. BeamNG sends at most 30 packets per second. Display/audio timing also includes app, operating-system, and output-device buffering; no zero-latency guarantee.
 5. Stop or pause the game to confirm the overlay reports disconnect and the app sound fades. Restart the app and pick **Simulator** to use local simulation.
 
-Throttle, brake, regen, speed, and signed motor load come from the mod packet. Missing powertrain values are treated as unavailable. BeamNG's stock drivetrain sound remains enabled until a validated vehicle-specific mute control is added.
+Throttle, brake, regen, speed, and signed motor load come from the mod packet. Missing powertrain values are treated as unavailable.
 
 The remaining sections describe the longer-term FMOD option, not the current playback path.
 

@@ -10,8 +10,8 @@ These documents help developers, researchers, and AI agents understand the proje
 | [Vehicle physics](system/vehicle_physics.md) | Intended vehicle and pedal behavior, limits, and calibration caveats | Changing acceleration, coasting, braking, or regeneration |
 | [Interactive algorithm](system/interactive_algorithm.md) | Search purpose, listener feedback, candidate schedule, persistence, and current version | Changing comparisons, algorithms, candidate generation, or session records |
 | [Source-search benchmark](system/source_search_benchmark.md) | Simulated-listener benchmark for the older source-discovery approaches (pools and searches); out of date | Comparing the older approaches; for the current session see Best guess results below |
-| [Sound behavior](system/sound_behavior.md) | Existing procedural C++ method and its vehicle-state mapping | Changing the current sound engine or defining its role as the baseline |
-| [Source-first sound approach](design/source_first_sound_approach.md) | Proposed new method: sound material, renderer, mapping, listening goals, and validation order | Working on the second sound-generation method; it is not yet integrated |
+| [Sound behavior](system/sound_behavior.md) | Native procedural C++ method (the baseline themes) and the browser source path | Changing either sound path or the rule for which one plays |
+| [Source-first sound approach](design/source_first_sound_approach.md) | Second method: sound material, renderer, mapping, listening goals, and validation order | Working on the browser sound path that Personalize sound and the Rising / Evolving buttons use |
 | [Generated source plan](design/generated_source_plan.md) | Proposed pilot: text-to-audio source clips, conditioning, listening check, and git policy for generated audio | Generating or evaluating new source material; not implemented |
 
 ## Research and integration references

@@ -29,11 +29,11 @@ Start from the layer the task touches. Open these only when the task needs them:
 
 - [Vehicle physics](docs/system/vehicle_physics.md): intended vehicle and pedal behavior.
 - [Interactive algorithm](docs/system/interactive_algorithm.md): search goal, listener feedback, and current comparison policy.
-- [Sound behavior](docs/system/sound_behavior.md): existing procedural oscillator method and state mapping; baseline method.
-- [Source-first sound approach](docs/design/source_first_sound_approach.md): separate proposed method; not integrated into driving audio.
+- [Sound behavior](docs/system/sound_behavior.md): native procedural oscillator method (baseline themes) and the browser source path.
+- [Source-first sound approach](docs/design/source_first_sound_approach.md): the second method; Personalize sessions and the Rising / Evolving buttons play it in the browser.
 - [Research notes](docs/research/sound_design_research.md) and [interactive search research](docs/research/interactive_search_research.md): evidence and limits behind design choices.
 - [Best guess results](docs/research/benchmark_guess_results.md): the current session against Building blocks on simulated listeners (`tools/benchmark_blocks.py`; GitHub Actions workflow `benchmark.yml`). The older [block-session benchmark](docs/research/benchmark_blocks_results.md) is out of date.
-- [BeamNG integration](docs/integrations/beamng_audio_integration.md): telemetry mod, UDP receiver, and always-on-top overlay are implemented. BeamNG's own drivetrain sound is not muted. The in-game FMOD path is a proposal only.
+- [BeamNG integration](docs/integrations/beamng_audio_integration.md): telemetry mod, UDP receiver, and always-on-top overlay are implemented. The in-game FMOD path is a proposal only.
 
 ## How to use documentation
 
@@ -48,7 +48,7 @@ Do not update docs for every feature, UI, or parameter edit. Update a guide when
 - Preserve phase continuity, smoothing, audio headroom, and experiment-record integrity when touching audio or search code.
 - `experiment_data/` contains local participant/session data and must remain untracked. Do not expose or overwrite it during code changes.
 - Do not describe procedural sounds or vehicle presets as exact manufacturer reproductions or validated calibrations.
-- Preserve the existing procedural sound method as a baseline while source-first sound design remains a separate research direction.
+- Preserve the native procedural sound method as a baseline next to the browser source path.
 - Use the existing project environment. `./launch.sh` prepares dependencies and runs Tauri in development mode. Automated checks: `.venv/bin/python -m unittest discover -s tests -v`, `cd desktop && npm test`, and `cd desktop && npm run build`.
 - For Tauri changes, use `cd desktop && npm run tauri dev` while editing. Release packaging is deferred for this research prototype.
 - If C++ audio code changed, rebuild its Python binding with `.venv/bin/python setup.py build_ext --inplace` before checking the Tauri app. Report any build or launch failure instead of claiming the app is updated.

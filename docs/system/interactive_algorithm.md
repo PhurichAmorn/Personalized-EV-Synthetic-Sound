@@ -2,57 +2,11 @@
 
 ## Purpose and design contract
 
-The search should help a listener find a sound character they prefer, then allow an explicit final choice. It should expose coherent, audible contrasts, avoid treating a whole-sound choice as proof about one parameter, and let listeners stop early. A 15–20 comparison block is a prototype usability target, not a literature-proven optimum.
+The search should help a listener find a sound character they prefer, then allow an explicit final choice. It should expose coherent, audible contrasts, avoid treating a whole-sound choice as proof about one parameter, and let listeners stop early. Session length is a prototype choice (30 comparisons in Best guess, set from the simulated-listener benchmark, which does not model fatigue), not a literature-proven optimum.
 
 This document keeps the search goal beside a concise description of the implemented policy so agents can see both intended behavior and current limits. It is not a session-by-session log. Update it when feedback, search stages, candidate representation, or the research goal changes materially; routine UI or parameter edits alone do not require changes.
 
-The primary Personalize sound interface now runs source discovery, described below. The earlier session-flow sections describe the legacy native-profile search, kept as a baseline in `experiment/legacy/` (UI: `desktop/src/legacy/`); the app can no longer start a new one. New native-profile sessions use the current probe mapping. Older saved sessions keep their stored algorithm and profile mapping when resumed. Sessions remain local under `experiment_data/interactive/`.
-
-## Session flow
-
-1. Choose **Personalize sound**, participant alias, mode (**Comfort**, **Sport**, or **Deep**), and one of three methods.
-2. Compare Sound A and B while using the simulator. New sessions begin with four comparisons: the mode's two sound recipes; low versus high register; clean versus rich tone; then gentle versus pronounced state response.
-3. Continue through a 20-comparison block, or finish early. Pair 10 is not a checkpoint. At pair 20, finish or continue into another block. **I'm satisfied** asks which of the current pair to save. **Pause search** preserves progress.
-4. Use **Neither · new pair** when both sounds are disliked. Both candidates are rejected and replaced without consuming a comparison. **Like both equally** records no direction. It also fits when the sounds are hard to distinguish.
-
-Evolutionary feedback is two independent 1–7 liking scores, one for each sound. GP preference + BO and Recipe window pilot use Prefer A, Like both equally, or Prefer B. The third method is a recipe-aware pairwise proposal policy, not a separate learned model. Each method keeps its feedback format and candidate-selection rule.
-
-## Current comparison schedule
-
-The initial candidates use six mode recipes and four linked groups: register, tone, response, regeneration. Sport ICE supports only register and response adjustments; unsupported fields are not exposed as effective changes.
-
-| Comparisons | Purpose | What changes |
-| --- | --- | --- |
-| 1 | Compare mode character | The two recipes for the selected mode. |
-| 2–4 | Probe dimensions | Register, tone, then response, one linked group per pair on the first recipe. |
-| 5–14 | Tune | Repeat register, tone, response, regeneration; one 0.25 normalized step around current setting per pair. |
-| 15–17 | Combine | Compare all learned group settings, then register+response, then tone+regeneration across the recipe families. |
-| 18 | Branch challenge | Compare current branch with the other recipe using current group settings. |
-| 19–20 | Small adjustment | Register, then tone, with a 0.12 normalized step. |
-
-Bounds are recipe-specific and stored with each candidate. Normalized values map into physical profile fields; `0.25` is one quarter of that field's available normalized window, not a constant Hz change. The bounds are provisional listening-study limits, not universal comfort or hearing-safety thresholds. See [Sound design research](../research/sound_design_research.md).
-
-The schedule is designed for comparison and exploration. A whole-recipe win does not show which single feature caused the preference. Combined candidates are packages, not isolated causal tests. The app randomizes A/B order and stores each candidate's recipe, controls, full profile, bounds, parents, probe reason, and listening gain.
-
-## Session records and replay
-
-`session.json` stores the participant alias, mode, selected vehicle snapshot, seed, mapping and DSP hashes, candidate profiles, comparisons, ratings/preferences, audition aggregates, favorite, and pause/satisfaction history. Driving summaries sample at 5 Hz and store aggregate duration/ranges, not a full input trace. Trace replay restores the exact candidate profile but plays it using current vehicle inputs; it does not recreate the original waveform or drive trace.
-
-Favorite selection is explicit. The saved favorite is not automatically the highest evolutionary score or model prediction. Existing participant data is local and gitignored; docs and code changes should not rewrite it.
-
-## UI behavior tied to search
-
-- New/resumed sessions select Sound A. Both candidates must be heard before feedback; an Evolutionary returning candidate can keep its previously recorded score.
-- The setup supports early satisfaction, pause/resume, and continuation in 20-comparison blocks.
-- **TRACE** displays saved candidates and preferences. Replay uses the current simulator state. Session deletion removes that local session.
-- **View → Telemetry** and **View → Sound signal** open separate windows. Sound analysis is an estimate of the rendered output, not calibrated cabin loudness.
-- Keyboard arrows and controller D-pad navigate UI focus; Enter/A confirms and Escape/B backs out. Driving controls and sound selection remain separate.
-
-## Versioning
-
-New sessions use schema version 3, probe version 2, and algorithm IDs `three-lineage-probe-v1`, `gp-preference-probe-v1`, or `recipe-pairwise-v2`. Stored candidates include full profiles so future DSP changes do not silently change old audition sounds. Legacy mappings remain supported only where the loader recognizes their version; schema 1–2 numeric-GP sessions are not loaded.
-
-For research findings and the proposed character-first redesign, see [Interactive preference research](../research/interactive_search_research.md). That redesign is a proposal; current app behavior is the schedule above.
+Personalize sound runs source discovery, described first below. The legacy native-profile search (`experiment/legacy/`, UI `desktop/src/legacy/`) is described at the end; the app can no longer start one.
 
 ## Source discovery trial
 
@@ -77,7 +31,7 @@ Goal: one rule for every pair, easy to explain: no starts, no champion, no phase
   winning, as the elite does in an interactive genetic algorithm; that is the search settling, not a rule. Pitch and brightness enter as a
   value and its square, so challengers lean to the extremes; one category per level spread them evenly but found the best sound less often
   in the benchmark, so it was not adopted ([results](../research/benchmark_guess_results.md)).
-- **End.** No podium (the code stays for Building blocks): a podium labels the #1 and would bias the blind test. After pair 17 comes the
+- **End.** No podium (the code stays for Building blocks): a podium labels the #1 and would bias the blind test. After the last comparison comes the
   blind evaluation; then the model's #1 (posterior mean over the sounds heard, never one that lost every time) becomes the final sound and
   is shown on a "This is your sound" page (profile bars, route graph, live waveform and spectrogram); then the stars and comment.
 - **Export.** `evaluation` (below); each answered pair row has `roles` (id -> guess / explore) for that pair, because a candidate's
@@ -87,7 +41,7 @@ Goal: one rule for every pair, easy to explain: no starts, no champion, no phase
 
 The Best guess session with one change: each pair is the pair whose better sound is best on average over 200 posterior draws of the taste,
 E[max(u(A), u(B))] (EUBO, Lin et al. 2022), searched among the top 100 sounds by posterior mean and the top 100 by mean + 2 SD. A is the
-pair's higher-mean sound. Model, sounds, shared rules, podium and evaluation are Best guess's. Chosen from the pair-choice benchmark
+pair's higher-mean sound. Model, sounds, shared rules, final sound and evaluation are Best guess's. Chosen from the pair-choice benchmark
 ([results](../research/benchmark_guess_results.md)): it found a top-10% sound more often at 17-30 pairs, and in simulation a sound from the
 previous pair returns in 42% of pairs against 66% for Best guess. Taken out of the app the same day: in two test drives it
 settled on one top texture within 1-7 pairs (bell or synth for most of the session; brightness 3 levels in one), while Best guess tried
@@ -322,3 +276,53 @@ Source discovery opens through the dashboard’s Personalize sound button, using
 Opening rounds include fresh fallback recipes within the existing eight-render attempt budget. A withheld reference no longer leaves only the same two seeds to retry. Retry generates a fresh fallback pool; it does not lower technical or diversity thresholds. Preparation errors report ready count, similarity skips and rendering/check failures, including the latest renderer reason when present.
 
 The vehicle auto-starts through an idempotent vehicleStart command once the app is ready, avoiding toggle-based restarts and respecting audio-error/debug states. Personalize sound and the dashboard no longer show vehicle start/stop buttons. The session controls use a compact card without a Session setup heading.
+
+## Legacy native-profile search (`experiment/legacy/`, not startable)
+
+Kept as a baseline. The app can no longer start a new session; older saved sessions keep their stored algorithm and profile mapping. Sessions are under `experiment_data/interactive/`.
+
+### Session flow
+
+1. Choose **Personalize sound**, participant alias, mode (**Comfort**, **Sport**, or **Deep**), and one of three methods.
+2. Compare Sound A and B while using the simulator. New sessions begin with four comparisons: the mode's two sound recipes; low versus high register; clean versus rich tone; then gentle versus pronounced state response.
+3. Continue through a 20-comparison block, or finish early. Pair 10 is not a checkpoint. At pair 20, finish or continue into another block. **I'm satisfied** asks which of the current pair to save. **Pause search** preserves progress.
+4. Use **Neither · new pair** when both sounds are disliked. Both candidates are rejected and replaced without consuming a comparison. **Like both equally** records no direction. It also fits when the sounds are hard to distinguish.
+
+Evolutionary feedback is two independent 1–7 liking scores, one for each sound. GP preference + BO and Recipe window pilot use Prefer A, Like both equally, or Prefer B. The third method is a recipe-aware pairwise proposal policy, not a separate learned model. Each method keeps its feedback format and candidate-selection rule.
+
+### Comparison schedule
+
+The initial candidates use six mode recipes and four linked groups: register, tone, response, regeneration. Sport ICE supports only register and response adjustments; unsupported fields are not exposed as effective changes.
+
+| Comparisons | Purpose | What changes |
+| --- | --- | --- |
+| 1 | Compare mode character | The two recipes for the selected mode. |
+| 2–4 | Probe dimensions | Register, tone, then response, one linked group per pair on the first recipe. |
+| 5–14 | Tune | Repeat register, tone, response, regeneration; one 0.25 normalized step around current setting per pair. |
+| 15–17 | Combine | Compare all learned group settings, then register+response, then tone+regeneration across the recipe families. |
+| 18 | Branch challenge | Compare current branch with the other recipe using current group settings. |
+| 19–20 | Small adjustment | Register, then tone, with a 0.12 normalized step. |
+
+Bounds are recipe-specific and stored with each candidate. Normalized values map into physical profile fields; `0.25` is one quarter of that field's available normalized window, not a constant Hz change. The bounds are provisional listening-study limits, not universal comfort or hearing-safety thresholds. See [Sound design research](../research/sound_design_research.md).
+
+The schedule is designed for comparison and exploration. A whole-recipe win does not show which single feature caused the preference. Combined candidates are packages, not isolated causal tests. The app randomizes A/B order and stores each candidate's recipe, controls, full profile, bounds, parents, probe reason, and listening gain.
+
+### Session records and replay
+
+`session.json` stores the participant alias, mode, selected vehicle snapshot, seed, mapping and DSP hashes, candidate profiles, comparisons, ratings/preferences, audition aggregates, favorite, and pause/satisfaction history. Driving summaries sample at 5 Hz and store aggregate duration/ranges, not a full input trace. Trace replay restores the exact candidate profile but plays it using current vehicle inputs; it does not recreate the original waveform or drive trace.
+
+Favorite selection is explicit. The saved favorite is not automatically the highest evolutionary score or model prediction. Existing participant data is local and gitignored; docs and code changes should not rewrite it.
+
+### UI behavior tied to search
+
+- New/resumed sessions select Sound A. Both candidates must be heard before feedback; an Evolutionary returning candidate can keep its previously recorded score.
+- The setup supports early satisfaction, pause/resume, and continuation in 20-comparison blocks.
+- **TRACE** displays saved candidates and preferences. Replay uses the current simulator state. Session deletion removes that local session.
+- **View → Telemetry** and **View → Sound signal** open separate windows. Sound analysis is an estimate of the rendered output, not calibrated cabin loudness.
+- Keyboard arrows and controller D-pad navigate UI focus; Enter/A confirms and Escape/B backs out. Driving controls and sound selection remain separate.
+
+### Versioning
+
+New sessions use schema version 3, probe version 2, and algorithm IDs `three-lineage-probe-v1`, `gp-preference-probe-v1`, or `recipe-pairwise-v2`. Stored candidates include full profiles so future DSP changes do not silently change old audition sounds. Legacy mappings remain supported only where the loader recognizes their version; schema 1–2 numeric-GP sessions are not loaded.
+
+For research findings and the proposed character-first redesign, see [Interactive preference research](../research/interactive_search_research.md). That redesign is a proposal; the legacy search behaves as the schedule above.
