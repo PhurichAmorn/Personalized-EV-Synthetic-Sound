@@ -49,11 +49,10 @@ function InputMeter({ label, level }: { label: 'BRAKE' | 'THROTTLE'; level: numb
 
 // One bar for power and charge: zero sits 28% from the left, charge fills leftwards, power fills rightwards.
 function PowerChargeBar({ power, charge }: { power: number; charge: number }) {
-  const t = useT()
   const clamp = (value: number) => Math.max(0, Math.min(1, value))
   const charging = charge > 0
   return <div className="digital-power" role="img" aria-label={charging ? `Charging ${Math.round(clamp(charge) * 100)} percent` : `Power ${Math.round(clamp(power) * 100)} percent`}>
-    <div className="dp-head"><span className={charging ? 'on' : ''}>{t('CHARGE')}</span><strong>{charging ? `${Math.round(clamp(charge) * 100)}%` : `${Math.round(clamp(power) * 100)}%`}</strong><span className={charging ? '' : 'on'}>{t('POWER')}</span></div>
+    <div className="dp-head"><span className={charging ? 'on' : ''}>CHARGE</span><strong>{charging ? `${Math.round(clamp(charge) * 100)}%` : `${Math.round(clamp(power) * 100)}%`}</strong><span className={charging ? '' : 'on'}>POWER</span></div>
     <div className="dp-track">
       <b className="dp-charge" style={{ transform: `scaleX(${clamp(charge)})` }} />
       <b className="dp-power" style={{ transform: `scaleX(${charging ? 0 : clamp(power)})` }} />
@@ -181,7 +180,7 @@ export default function Dashboard({ state, error, onCommand, onPersonalize, onTr
           <div className="speed-reading"><span>{!state.running || state.starting ? '—' : Math.round(state.speed)}</span><small>km/h</small></div>
           {display === 'digital' && <PowerChargeBar power={state.power} charge={state.charge} />}
           {state.hasGears && <div className="gear-badge">{!state.running ? 'P' : state.starting ? '—' : state.gear}</div>}
-          <div className={'cluster-status ' + (state.running && !state.starting ? 'ready' : '')}>{t(status)}</div>
+          <div className={'cluster-status ' + (state.running && !state.starting ? 'ready' : '')}>{status}</div>
         </div>
         {display !== 'digital' && <ClusterGauge kind="speed" speed={state.speed} maximum={state.speedGaugeMaximum} startupProgress={startupProgress} startupBlend={startupBlend} design={display === 'classic' ? 'circle' : undefined} />}
       </section>}
