@@ -8,7 +8,7 @@ This is a durable behavior guide, not a feature log. Small implementation or par
 
 ## Native procedural method
 
-The driving sound is generated procedurally by the native C++17 engine in `audio/`. Python does not synthesize a fallback sound: `audio/__init__.py` loads the required pybind11 extension, and `backend/controller.py` passes simulator state and the active profile to `SoundEngine.set_driving_parameters(...)`. The engine renders through its native audio callback. Public presets/search profiles do not use BMW, Kia, or other manufacturer recordings. They use the electric oscillator or engine-order synthesis paths, not the source-audio granular renderer being considered for future research. A legacy native grain branch remains for older or partial-blend profiles; its buffer is generated internally from synthetic tones.
+The driving sound is generated procedurally by the native C++17 engine in `audio/`. Python does not synthesize a fallback sound: `audio/__init__.py` loads the required pybind11 extension, and `backend/controller.py` passes simulator state and the active profile to `SoundEngine.set_driving_parameters(...)`. The engine renders through its native audio callback. Public presets/search profiles do not use BMW, Kia, or other manufacturer recordings. They use the electric oscillator or engine-order synthesis paths. The granular player used by the [browser source path](#browser-source-path) is separate. A legacy native grain branch remains for older or partial-blend profiles; its buffer is generated internally from synthetic tones.
 
 The sound is built from continuous oscillator layers:
 
@@ -34,9 +34,9 @@ The controller sends vehicle speed, accelerator position, signed motor load, lon
 
 Pedal request and delivered motor load stay separate: pedal means intent; signed load reflects what the simulator delivered after vehicle limits. Sound processing does not feed back into vehicle physics. See [Vehicle physics](vehicle_physics.md) for the simulator mapping.
 
-## Current themes and recipes
+## Native themes and recipes
 
-The three dashboard themes are **Comfort**, **Sport**, and **Deep**. Each has two audition recipes:
+The native engine has three main themes: **Comfort**, **Sport**, and **Deep**. Each has two recipes. They remain in the code as the baseline, but the current app screens have no controls for choosing them. The dashboard offers Rising and Evolving, which use the [browser source path](#browser-source-path).
 
 | Theme | Recipes | Main distinction |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ The three dashboard themes are **Comfort**, **Sport**, and **Deep**. Each has tw
 | Sport | Electric Sport; ICE Inspired | Faster, brighter electric response or synthetic engine-order character with throttle-linked virtual RPM. |
 | Deep | Traction Glide; Orchestral Rise | Low speed-linked traction foundation or a stronger sustained chordal layer with a quicker pitch rise. |
 
-Recipe selection is an audition choice. A new personalization session starts from the mode's baseline and uses its own recorded candidate profiles; changing a dashboard recipe does not rewrite saved sessions.
+Current personalization sessions do not use these recipes. Older native-search records keep their saved sound profiles.
 
 ## Browser source path
 

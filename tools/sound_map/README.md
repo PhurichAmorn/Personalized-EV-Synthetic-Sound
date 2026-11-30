@@ -1,7 +1,7 @@
 # Sound map: guardrail + generator
 
 Generates a varied library of EV sounds with no listening and no training. The checked library is the pool of the app's
-sound-map search (`experiment/source_search.py` `SoundMapDiscovery`, see `docs/system/interactive_algorithm.md`).
+sound-map search (`experiment/legacy/source_search.py` `SoundMapDiscovery`, see `docs/research/preference/search_history.md`).
 
 - **Guardrail** (`score.py`): rule-based psychoacoustic check with [MoSQITo](https://github.com/Eomys/MoSQITo).
   It rejects a sound if, at cruising or full-pedal pitch, sharpness > 1.3 acum, roughness > 0.3 asper, pulsing > 0.4, or crowding > 70

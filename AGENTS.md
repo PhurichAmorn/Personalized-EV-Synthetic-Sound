@@ -28,7 +28,7 @@ Start from the layer the task touches. Open these only when the task needs them:
 [Documentation guide](docs/README.md) explains each document's purpose and when to read it.
 
 - [Vehicle physics](docs/system/vehicle_physics.md): intended vehicle and pedal behavior.
-- [Interactive algorithm](docs/system/interactive_algorithm.md): search goal, listener feedback, and current comparison policy.
+- [Interactive algorithm](docs/system/interactive_algorithm.md): the current Best guess session, blind test, saved data and limits. Older searches are in [search history](docs/research/preference/search_history.md).
 - [Sound behavior](docs/system/sound_behavior.md): native procedural oscillator method (baseline themes) and the browser source path.
 - [Source-first sound approach](docs/design/source_first_sound_approach.md): the second method; Personalize sessions and the Rising / Evolving buttons play it in the browser.
 - [Research guide](docs/research/README.md): topic, status and main takeaway of each research document.

@@ -527,7 +527,7 @@ class OpenDiscovery(SourceDiscovery):
         return data
 
 
-# Base-style exploration (docs/system/interactive_algorithm.md, "Planned direction"). Stage 1: opening over the seven
+# Base-style exploration (docs/research/preference/search_history.md, "Base-style exploration"). Stage 1: opening over the seven
 # base styles, a direct choice on every pair, exploration by tuned versions only, Bradley-Terry ranking, final round.
 STYLE_POLICY='source-style-explore-v1'
 STYLES={'bowed':'Strings','rounded':'Pure tone','vocal':'Choir','glass':'Glass','airy':'Cluster','evolution':'Electric','supersonic':'Jet'}

@@ -13,13 +13,13 @@ This guide shows where project responsibilities live and how the desktop, vehicl
 | `beamng/` | BeamNG protocol mod that sends `EVS1` vehicle telemetry over local UDP; BeamNG stays the physics authority | [BeamNG integration](../integrations/beamng_audio_integration.md) |
 | `simulation/` | Vehicle and powertrain state updates from pedal inputs and elapsed time | [Vehicle physics](vehicle_physics.md) |
 | `audio/` | Native C++ sound engine, synthesis, presets, validation, PortAudio output, and Python binding | [Sound behavior](sound_behavior.md) |
-| `experiment/` | The search session (Best guess, `experiment/best_guess.py`; every older search, including the native-profile one, lives in `experiment/legacy/` for the benchmarks), candidate profiles, local session persistence. Source-discovery sessions autosave to untracked `experiment_data/source_history/` and appear in the Sound trace page; trace previews are re-rendered on demand and discarded when the page closes | [Interactive algorithm](interactive_algorithm.md) |
+| `experiment/` | The search session (Best guess, `experiment/best_guess.py`; older searches are in `experiment/legacy/`), the blind test (`experiment/evaluation.py`), building-block sounds and local session records. Source-discovery sessions autosave to untracked `experiment_data/source_history/` and appear in the Sound trace page; trace previews are re-rendered on demand and discarded when the page closes | [Interactive algorithm](interactive_algorithm.md); older searches: [Search history](../research/preference/search_history.md) |
 | `tools/` | Offline audio analysis and rendering utilities; not part of normal runtime | [Sound design research](../research/sound/sound_design_research.md) |
 | `tests/` | Automated checks for backend, simulation, audio, and UI-facing bridge behavior | Relevant source module |
 | `docs/` | Durable behavior/design guidance, research findings, and the BeamNG integration guide | [Documentation guide](../README.md) |
 | `experiment_data/` | Local participant and search records; gitignored | Never overwrite or publish as source material |
 
-The root [README](../../README.md) covers setup, dependencies, and launching. `./launch.sh` starts the development app; `cd desktop && npm run dev` runs Vite only.
+The root [README](../../README.md) covers setup, dependencies, and launching. `./launch.sh` (macOS) or `launch_windows.cmd` (Windows) starts the development app; `cd desktop && npm run dev` runs Vite only.
 
 ## Runtime data flow
 
@@ -31,15 +31,16 @@ Rust desktop shell
 Python backend.sidecar
   ├─ SimulatorController → VehicleModel (Simulator source)
   │    or EVS1 UDP on 127.0.0.1:4445 ← BeamNG mod (BeamNG source)
-  ├─ live search → candidate sounds and local session records
-  └─ Pybind11 binding → native C++ SoundEngine → PortAudio (baseline themes)
+  ├─ Best guess session → sound pairs, final sound and blind test
+  │    → local session records (experiment_data/source_history/)
+  └─ Pybind11 binding → native C++ SoundEngine → PortAudio (baseline, not normally heard)
 
 React UI (same window)
   └─ Web Audio: granular player (granular-processor.mjs) playing building-block sounds
      (Personalize sessions, a saved sound on Rising / Evolving, Sound Lab) or the standard sound (Rising / Evolving); native output muted meanwhile
 ```
 
-The UI sends commands and displays snapshots. The Python controller owns live application state and passes pedal inputs to the vehicle model. The experiment search proposes sound profiles but does not alter vehicle physics. The controller passes vehicle state and the active profile to the C++ engine. Only one path sounds at a time: `desktop/src/SoundEditor.tsx` decides, and the `sourceAudition` command mutes the native engine while the browser plays. Sound output does not feed back into simulated torque or acceleration. At startup the user picks Simulator (dashboard window) or BeamNG (overlay window); the overlay switches the controller to the BeamNG source, and does not switch back to the simulator if telemetry stops. Instead, the sound fades out until data returns (see [BeamNG limits](../integrations/beamng_audio_integration.md#limits)).
+The UI sends commands and displays snapshots. The Python controller owns live application state and passes pedal inputs to the vehicle model. The Best guess session chooses building-block sounds but does not alter vehicle physics. The browser plays those sounds using vehicle data from the app state. The controller also sends vehicle state and the active native profile to the C++ baseline engine. Only one path sounds at a time: `desktop/src/SoundEditor.tsx` decides, and the `sourceAudition` command mutes the native engine while the browser plays. Sound output does not feed back into simulated torque or acceleration. At startup the user picks Simulator (dashboard window) or BeamNG (overlay window); the overlay switches the controller to the BeamNG source, and does not switch back to the simulator if telemetry stops. Instead, the sound fades out until data returns (see [BeamNG limits](../integrations/beamng_audio_integration.md#limits)).
 
 ## Change boundaries
 

@@ -19,6 +19,7 @@ Start here to find the evidence behind the project. For how the app works now, s
 | Document | Status | Main takeaway |
 | --- | --- | --- |
 | [Interactive preference research](preference/interactive_search_research.md) | Reference | Covers ratings, pairwise choices and search methods. The published studies do not establish one best session length. A fair algorithm comparison needs the same feedback, sounds, limits and number of comparisons. |
+| [Search history](preference/search_history.md) | Archived | Earlier searches, listening notes, and why the search changed to Best guess. Not a guide to the current app. |
 
 ## Literature review
 
