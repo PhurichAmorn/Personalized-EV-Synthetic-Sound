@@ -1,5 +1,14 @@
+import type { State } from './App'
 import type { GranularMode } from './granularPlayer'
 export type DrivingInput = { running: boolean; starting: boolean; speedKmh: number; throttle: number; brake?: number; motorLoad: number | null; rpm?: number; maxRpm?: number; power?: number; acceleration?: number; kmhPerOctave?: number }
+type LiveState = Pick<State, 'running' | 'starting' | 'speed' | 'power' | 'acceleration' | 'rpm' | 'maxRpm' | 'kmhPerOctave' | 'throttleInput' | 'brakeInput' | 'motorLoad' | 'sourceMode' | 'beamngConnected'>
+/** App state -> the live driving input both browser players use. */
+export const liveDrivingInput = (state: LiveState): DrivingInput => ({
+  // The backend keeps sending state with the last BeamNG values after telemetry stops, so the 750 ms check on app state never sees it.
+  running: state.running && (state.sourceMode !== 'BeamNG' || state.beamngConnected),
+  starting: state.starting, speedKmh: state.speed, power: state.power, acceleration: state.acceleration, rpm: state.rpm, maxRpm: state.maxRpm,
+  kmhPerOctave: state.kmhPerOctave, throttle: state.throttleInput, brake: state.brakeInput, motorLoad: typeof state.motorLoad === 'number' ? state.motorLoad : null,
+})
 const unit = (value: number) => Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0))
 const ease = (value: number) => { const x = unit(value); return x * x * (3 - 2 * x) }
 /** Speed where Rise/Evolving pitch reaches its top. */
