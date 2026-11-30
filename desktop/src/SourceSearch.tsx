@@ -216,7 +216,7 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
         </>}
         {discovery.error && <p role="alert" className="mt-3 text-sm text-red-300">{discovery.error} <button type="button" className="control" disabled={discovery.busy} onClick={() => void onCommand('sourceDiscoveryRetry')}>{t('Retry preparation')}</button></p>}
       </> : null}
-      {discovery && !discovery.active && <div className="start-session-row"><button type="button" className="control" disabled={discovery.busy || sessionStarting} onClick={() => discovery.completed && !newSession ? setNewSession(true) : setTipOpen(true)}>{sessionStarting ? t('Starting…') : discovery.completed && !newSession ? t('New session') : t('Start session')}</button></div>}
+      {discovery && !discovery.active && (saved || newSession || !discovery.finalists?.length) && <div className="start-session-row"><button type="button" className="control" disabled={discovery.busy || sessionStarting} onClick={() => discovery.completed && !newSession ? setNewSession(true) : setTipOpen(true)}>{sessionStarting ? t('Starting…') : discovery.completed && !newSession ? t('New session') : t('Start session')}</button></div>}
     </section>
     {!discovery?.active && !newSession && !!discovery?.finalists?.length && (revealing ? <section className="panel p-6 source-search-thanks relative" aria-label="Your sound">
       <Confetti key={discovery.final} />
