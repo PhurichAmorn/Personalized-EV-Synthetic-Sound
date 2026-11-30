@@ -3,8 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from experiment.block_arms import DuelBlocks, InfoGainBlocks, PBOBlocks, RandomBlocks, RobustBlocks
-from tests.test_block_discovery import fake_table
+from experiment.legacy.block_arms import DuelBlocks, InfoGainBlocks, PBOBlocks, RandomBlocks, RobustBlocks
+from tests.legacy.test_block_discovery import fake_table
 
 ARMS = (InfoGainBlocks, RandomBlocks, RobustBlocks, PBOBlocks, DuelBlocks)
 

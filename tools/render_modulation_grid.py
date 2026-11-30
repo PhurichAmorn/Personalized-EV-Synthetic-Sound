@@ -55,7 +55,7 @@ def main():
     parser.add_argument('--recipe',help='recipe JSON; default is the glass reference');parser.add_argument('--workers',type=int,default=3)
     parser.add_argument('--selftest',action='store_true');args=parser.parse_args()
     if args.selftest:return selftest()
-    from experiment.source_search import make_recipe
+    from experiment.legacy.source_search import make_recipe
     out=(PROJECT/args.out);out.mkdir(parents=True,exist_ok=True)
     recipe=json.loads(Path(args.recipe).read_text()) if args.recipe else make_recipe(random.Random(0),'glass')
     recipe_path=out/'recipe.json';recipe_path.write_text(json.dumps(recipe))

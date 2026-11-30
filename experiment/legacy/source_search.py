@@ -1114,7 +1114,7 @@ from pathlib import Path
 MAP_POLICY='source-map-v6'  # v1: plain synth, 90-box grid, features from synth settings; v2: two voices, open archive, dry;
 # v3: searched effects, larger steps; v4: shortlist led by the model's best (not the champion); v5: middle-ring opening;
 # v6: pair 1 = one central sound Rising vs Evolving; Evolving sessions use only sounds that also pass the guardrail in Evolving
-MAP_POOL=Path(__file__).with_name('sound_map_pool.json')
+MAP_POOL=Path(__file__).parent.parent/'sound_map_pool.json'  # the pool stays in experiment/ (tools/sound_map writes it)
 def _centre(s):
     """Spectral centre: energy-weighted octave band (0 = under 100 Hz .. 7 = over 6.4 kHz), from the offline profile."""
     e=np.array(s['desc']['bands'])**2;return float(e@np.arange(len(e))/max(e.sum(),1e-12))

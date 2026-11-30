@@ -1,11 +1,11 @@
 import random,unittest
 import numpy as np
 from pathlib import Path
-from experiment.source_search import make_recipe,SourceDiscovery
+from experiment.legacy.source_search import make_recipe,SourceDiscovery
 
 class SourceSearchTest(unittest.TestCase):
     def test_broad_recipe_follows_scheduled_family_and_layer_count(self):
-        from experiment.source_search import make_broad_recipe
+        from experiment.legacy.source_search import make_broad_recipe
         recipe=make_broad_recipe(random.Random(9),'airy',3)
         self.assertEqual(len(recipe['layers']),3)
         self.assertEqual(recipe['layers'][0]['method'],'airy')
@@ -121,7 +121,7 @@ class SourceSearchTest(unittest.TestCase):
         self.assertLessEqual(max(structures.values())-min(structures.values()),2)
 
     def test_last_rated_pair_starts_playoff_without_preparing_another_pair(self):
-        from experiment.source_search import MAX_COMPARISONS
+        from experiment.legacy.source_search import MAX_COMPARISONS
         d=SourceDiscovery(renderer=lambda recipe: self.fail('No new pair after session limit'));self.addCleanup(d.close)
         d.active=True;d.completed=MAX_COMPARISONS-1
         d.candidates={'a':{'id':'a','label':'a','recipe':make_recipe(random.Random(1))},'b':{'id':'b','label':'b','recipe':make_recipe(random.Random(2))}}
@@ -133,7 +133,7 @@ class SourceSearchTest(unittest.TestCase):
         self.assertEqual(len(d.export()['history']),1)
 
     def test_playoff_round_robin_orders_finalists_by_bradley_terry(self):
-        from experiment.source_search import MAX_COMPARISONS,PLAYOFF_PAIRS,FINALIST_COUNT
+        from experiment.legacy.source_search import MAX_COMPARISONS,PLAYOFF_PAIRS,FINALIST_COUNT
         d=SourceDiscovery(renderer=lambda recipe: self.fail('No new pair after discovery'));self.addCleanup(d.close)
         d.active=True;d.completed=MAX_COMPARISONS-1
         ids=['a','b','c','d','e']
@@ -168,7 +168,7 @@ class SourceSearchTest(unittest.TestCase):
         self.assertEqual(len(set(session(ids))),4)
 
     def test_companion_tuning_is_a_listener_checked_option(self):
-        from experiment.source_search import make_broad_recipe,COMPANION_SUB_FAMILIES,METHODS
+        from experiment.legacy.source_search import make_broad_recipe,COMPANION_SUB_FAMILIES,METHODS
         seen=set()
         for i in range(60):
             for layer in make_broad_recipe(random.Random(i),METHODS[i%6],2)['layers']:
@@ -210,7 +210,7 @@ class SourceSearchTest(unittest.TestCase):
 
     def test_session_runs_fourteen_rated_pairs_then_six_playoff_pairs(self):
         import hashlib,json,time
-        from experiment.source_search import MAX_COMPARISONS,PLAYOFF_PAIRS,FINALIST_COUNT
+        from experiment.legacy.source_search import MAX_COMPARISONS,PLAYOFF_PAIRS,FINALIST_COUNT
         def render(recipe):
             ident=hashlib.sha256(json.dumps(recipe,sort_keys=True).encode()).hexdigest()[:32]
             return {'id':ident,'recipe':recipe,'label':'test'}
@@ -254,7 +254,7 @@ class SourceSearchTest(unittest.TestCase):
 
     def test_opening_pair_replaces_similar_reference_instead_of_retrying_forever(self):
         import hashlib,json,time
-        from experiment.source_search import METHODS
+        from experiment.legacy.source_search import METHODS
         def render(recipe):
             ident=hashlib.sha256(json.dumps(recipe,sort_keys=True).encode()).hexdigest()[:32]
             descriptor=[0.]*7
@@ -305,13 +305,13 @@ class SourceSearchTest(unittest.TestCase):
 
 
 def make_open_recipe_for_test():
-    from experiment.source_search import make_open_recipe
+    from experiment.legacy.source_search import make_open_recipe
     return make_open_recipe(random.Random(3),2)
 
 class OpenDiscoveryTest(unittest.TestCase):
     def test_open_session_runs_to_finalists_with_only_open_blocks(self):
         import json,time
-        from experiment.source_search import OpenDiscovery,MAX_COMPARISONS,PLAYOFF_PAIRS
+        from experiment.legacy.source_search import OpenDiscovery,MAX_COMPARISONS,PLAYOFF_PAIRS
         def render(recipe):
             rng=random.Random(json.dumps(recipe,sort_keys=True));d=[rng.random() for _ in range(12)];total=sum(d)
             return {'id':str(abs(hash(json.dumps(recipe,sort_keys=True)))),'label':'test','recipe':recipe,'urls':[],'checks':[],'audio_descriptor':[x/total for x in d]}
@@ -347,7 +347,7 @@ class OpenDiscoveryTest(unittest.TestCase):
 
     def test_spectral_tunings_must_differ_from_parent_but_time_groups_may_not(self):
         import json,time
-        from experiment.source_search import OpenDiscovery,move_group
+        from experiment.legacy.source_search import OpenDiscovery,move_group
         parent=make_open_recipe_for_test()
         class Fixed(OpenDiscovery):
             def _proposals(self):  # three tunings of 'p'; every sound has the same spectrum
@@ -366,7 +366,7 @@ class OpenDiscoveryTest(unittest.TestCase):
         self.assertIn('bright',[d.origins[x['recipe']['seed']]['group'] for x in d.diversity_skips])  # spectral near-copy of its parent
 
     def test_tuning_step_halves_after_losses_and_settles_at_minimum(self):
-        from experiment.source_search import tuning_record
+        from experiment.legacy.source_search import tuning_record
         c={'p':{},'x':{}}
         rows=[{'pair':['p','x'],'ratings_by_candidate':{'p':6,'x':2}}]
         c['s1']={'origin':{'kind':'tuned','parent':'p'}};c['s2']={'origin':{'kind':'tuned','parent':'p'}}
@@ -380,7 +380,7 @@ class OpenDiscoveryTest(unittest.TestCase):
         self.assertEqual(tuning_record(c|{'y':{}},rows)[2]['win'],1)
 
     def test_group_trends_shrink_and_follow_rating_changes(self):
-        from experiment.source_search import group_trends
+        from experiment.legacy.source_search import group_trends
         tuned=lambda parent,group,direction,rating:{'ratings':[rating],'origin':{'kind':'tuned','parent':parent,'group':group,'direction':direction}}
         c={'p':{'ratings':[4]},'a':tuned('p','deep','more',6),'b':tuned('p','deep','more',6),'r':tuned('p','rough','more',1),'n':{'ratings':[7],'origin':{'kind':'new'}}}
         t=group_trends(c)
@@ -389,7 +389,7 @@ class OpenDiscoveryTest(unittest.TestCase):
         self.assertEqual(set(t),{'deep+','rough+'})
 
     def test_group_moves_stay_in_limits_and_touch_only_their_group(self):
-        from experiment.source_search import OPEN_KEYS,SOUND_GROUPS,make_open_recipe,move_group
+        from experiment.legacy.source_search import OPEN_KEYS,SOUND_GROUPS,make_open_recipe,move_group
         rng=random.Random(4);bounds={k:(lo,hi) for k,lo,hi,_ in OPEN_KEYS}
         grouped={key for members in SOUND_GROUPS.values() for key,_ in members}
         self.assertLessEqual(set(bounds),grouped,'every parameter is reachable through some group')
@@ -415,7 +415,7 @@ class StyleDiscoveryTest(unittest.TestCase):
 
     def test_session_opening_choices_tuning_and_shortlist(self):
         import time
-        from experiment.source_search import StyleDiscovery,STYLES,OPENING_PAIRS,OPENING_SEVENTH,STYLE_PAIRS,SHORTLIST
+        from experiment.legacy.source_search import StyleDiscovery,STYLES,OPENING_PAIRS,OPENING_SEVENTH,STYLE_PAIRS,SHORTLIST
         import random as stdrandom
         from unittest import mock
         d=StyleDiscovery(renderer=self.render);self.addCleanup(d.close)
@@ -450,7 +450,7 @@ class StyleDiscoveryTest(unittest.TestCase):
         self.assertTrue(all(row['rating_source']=='choice' and row['origin_by_candidate'] for row in result['history']))
 
     def test_momentum_repeats_a_move_that_beat_its_parent_and_losers_go_last(self):
-        from experiment.source_search import StyleDiscovery,style_recipe,tune_style
+        from experiment.legacy.source_search import StyleDiscovery,style_recipe,tune_style
         d=StyleDiscovery(renderer=self.render);self.addCleanup(d.close)
         parent=style_recipe('glass');d.candidates['P']={'id':'P','recipe':parent}
         child,_=tune_style(random.Random(1),parent,'deep',1);d.candidates['C']={'id':'C','recipe':child,'origin':{'kind':'tuned','parent':'P','group':'deep','direction':'more','step':.5}}
@@ -462,7 +462,7 @@ class StyleDiscoveryTest(unittest.TestCase):
         self.assertIn(order[-1][:2],{('full','less'),('deep','less')})  # losers (and the opposite of a winner) go last
 
     def test_feature_model_shares_evidence_and_settled_sounds_are_left_alone(self):
-        from experiment.source_search import StyleDiscovery,style_recipe,tune_style
+        from experiment.legacy.source_search import StyleDiscovery,style_recipe,tune_style
         d=StyleDiscovery(renderer=self.render);self.addCleanup(d.close)
         cl,ch=style_recipe('airy'),style_recipe('vocal');d.candidates={'CL':{'id':'CL','recipe':cl},'CH':{'id':'CH','recipe':ch}}
         rows=[]
@@ -477,13 +477,13 @@ class StyleDiscoveryTest(unittest.TestCase):
         self.assertTrue(d._settled('CL'));self.assertFalse(d._settled('CH'))
 
     def test_bradley_terry_orders_by_choices(self):
-        from experiment.source_search import bt_strengths
+        from experiment.legacy.source_search import bt_strengths
         rows=[{'pair':['a','b'],'choice':'A'},{'pair':['b','c'],'choice':'A'},{'pair':['a','c'],'choice':'equal'},{'pair':['c','b'],'choice':'B'}]
         s=bt_strengths(['a','b','c','d'],rows)
         self.assertGreater(s['a'],s['b']);self.assertGreater(s['b'],s['c']);self.assertAlmostEqual(s['d'],1.,places=6)
 
     def test_tuning_moves_one_group_within_range(self):
-        from experiment.source_search import tune_style,style_recipe,STYLE_GROUPS,STYLE_RANGES
+        from experiment.legacy.source_search import tune_style,style_recipe,STYLE_GROUPS,STYLE_RANGES
         rng=random.Random(1)
         for group in STYLE_GROUPS:
             for direction in (1,-1):
@@ -496,7 +496,7 @@ class StyleDiscoveryTest(unittest.TestCase):
 
 class LevelDiscoveryTest(unittest.TestCase):
     def run_session(self,taste,seed=1):
-        from experiment.source_search import LevelDiscovery
+        from experiment.legacy.source_search import LevelDiscovery
         import random as stdrandom
         d=LevelDiscovery(renderer=lambda recipe:None);d.start();d.rng=stdrandom.Random(seed)
         seen=set()
@@ -522,7 +522,7 @@ class LevelDiscoveryTest(unittest.TestCase):
     def test_level_counts_match_the_app(self):
         import re
         from pathlib import Path
-        from experiment.source_search import LEVEL_FX
+        from experiment.legacy.source_search import LEVEL_FX
         text=Path('desktop/src/levels.ts').read_text()
         for key,levels in LEVEL_FX.items():
             values=re.search(rf'{key}: \[([^\]]*)\]',text).group(1).split(',')
@@ -531,7 +531,7 @@ class LevelDiscoveryTest(unittest.TestCase):
 
 class TuningDiscoveryTest(unittest.TestCase):
     def run_session(self,answer,motion='rise',seed=1):
-        from experiment.source_search import TuningDiscovery
+        from experiment.legacy.source_search import TuningDiscovery
         import random as stdrandom
         d=TuningDiscovery(renderer=lambda recipe:None);d.start(motion);d.rng=stdrandom.Random(seed)
         for _ in range(20):
@@ -558,7 +558,7 @@ class TuningDiscoveryTest(unittest.TestCase):
         data=d.export();self.assertEqual((data['final_rating'],data['final_comment'],data['motion']),(5,'低音がもう少し欲しい','evolving'))
         d.close()
     def test_first_pair_chooses_rising_or_evolving(self):
-        from experiment.source_search import TuningDiscovery
+        from experiment.legacy.source_search import TuningDiscovery
         d=TuningDiscovery(renderer=lambda recipe:None);d.start()
         motion=lambda i:d.candidates[i]['recipe']['motion']
         self.assertEqual(sorted(motion(i) for i in d.pair),['evolving','rise'])
@@ -569,7 +569,7 @@ class TuningDiscoveryTest(unittest.TestCase):
         self.assertTrue(all(motion(i)=='evolving' for i in d.finalists));self.assertEqual(d.export()['motion'],'evolving')
         d.close()
     def test_opening_playoff_variants_runner_up_then_pitch_first(self):
-        from experiment.source_search import TuningDiscovery,TUNING_OPENING,TUNING_BIG_PAIRS,TUNING_VARIANTS
+        from experiment.legacy.source_search import TuningDiscovery,TUNING_OPENING,TUNING_BIG_PAIRS,TUNING_VARIANTS
         d=TuningDiscovery(renderer=lambda recipe:None);d.start('rise')
         base=lambda i:d.candidates[i]['recipe']['base']
         winners=[]
@@ -594,7 +594,7 @@ class TuningDiscoveryTest(unittest.TestCase):
             d.feedback(choice='A')
         d.close()
     def test_tuning_and_challengers_share_the_budget(self):
-        from experiment.source_search import TuningDiscovery
+        from experiment.legacy.source_search import TuningDiscovery
         d=TuningDiscovery(renderer=lambda recipe:None);d.start('rise')
         kind=lambda i:d.candidates[i].get('origin',{}).get('kind')
         while d.completed<8:d.feedback(choice='A')
@@ -606,7 +606,7 @@ class TuningDiscoveryTest(unittest.TestCase):
             d.feedback(choice='A' if d.pair[0]==best else 'B')  # the best always wins: it settles, so challengers take over
         self.assertGreaterEqual(challengers,5);self.assertGreaterEqual(tuning,2);d.close()
     def test_last_pair_is_a_blind_tuning_check(self):
-        from experiment.source_search import TuningDiscovery
+        from experiment.legacy.source_search import TuningDiscovery
         d=TuningDiscovery(renderer=lambda recipe:None);d.start('rise')
         base=lambda i:d.candidates[i]['recipe']['base'];tuned=lambda i:any(base(i)[k] for k in ('pitch','brightness','character'))
         while d.completed<19:d.feedback(choice='A' if tuned(d.pair[0]) else 'B' if tuned(d.pair[1]) else 'A')  # a listener who likes changes
@@ -614,7 +614,7 @@ class TuningDiscoveryTest(unittest.TestCase):
         d.feedback(choice='A');check=d.export()['tuning_check']
         self.assertEqual(check['result'],'tuned' if tuned(a) else 'untuned');d.close()
     def test_neither_lowers_both_and_moves_away(self):
-        from experiment.source_search import TuningDiscovery
+        from experiment.legacy.source_search import TuningDiscovery
         d=TuningDiscovery(renderer=lambda recipe:None);d.start('rise')
         for _ in range(6):d.feedback(choice='A')
         rejected=list(d.pair);d.feedback(choice='neither')
@@ -624,7 +624,7 @@ class TuningDiscoveryTest(unittest.TestCase):
         with self.assertRaises(ValueError):d.feedback(choice='equal')
         d.close()
     def test_pitch_floor_and_skip_similar(self):
-        from experiment.source_search import TuningDiscovery,tuning_root,PITCH_FLOOR_HZ,PITCH_CEILING_HZ,TUNING_ROOTS
+        from experiment.legacy.source_search import TuningDiscovery,tuning_root,PITCH_FLOOR_HZ,PITCH_CEILING_HZ,TUNING_ROOTS
         d=TuningDiscovery(renderer=lambda recipe:None);d.start('rise')
         for _ in range(20):
             for i in d.pair:
@@ -642,12 +642,12 @@ class TuningDiscoveryTest(unittest.TestCase):
         d.close()
     def test_bayesian_model_is_sure_only_where_it_has_evidence(self):
         import numpy as np
-        from experiment.source_search import fit_bayes
+        from experiment.legacy.source_search import fit_bayes
         X=[[1,0,0]]*12;y=[1]*10+[0]*2  # setting 0 heard 12 times, mostly winning; settings 1-2 never
         w,cov=fit_bayes(X,y,3);sd=np.sqrt(np.diag(cov))
         self.assertGreater(w[0],.5);self.assertLess(sd[0],.6);self.assertAlmostEqual(sd[1],1.,places=6)
     def test_shortlist_is_varied(self):
-        from experiment.source_search import TuningDiscovery
+        from experiment.legacy.source_search import TuningDiscovery
         d=self.run_session(lambda a,b:'A' if a['base']['start']=='dark' else 'B')
         bases=[d.candidates[i]['recipe']['base'] for i in d.finalists]
         for i,a in enumerate(bases):
@@ -656,13 +656,13 @@ class TuningDiscoveryTest(unittest.TestCase):
     def test_moves_and_starts_match_the_app(self):
         import re
         from pathlib import Path
-        from experiment.source_search import TUNING_STARTS
+        from experiment.legacy.source_search import TUNING_STARTS
         text=Path('desktop/src/levels.ts').read_text().split('export const STARTING_SOUNDS')[1].split('\n]\n')[0]
         self.assertEqual(tuple(re.findall(r"\{ id: '(\w+)', name:",text)),TUNING_STARTS)
-        from experiment.source_search import TUNING_ROOTS
+        from experiment.legacy.source_search import TUNING_ROOTS
         full=Path('desktop/src/levels.ts').read_text();roots={k:int(v) for k,v in re.findall(r"\{ id: '([\w-]+)', name:.*?rootHz: (\d+)",full)}
         self.assertEqual({k:roots[k] for k in TUNING_ROOTS},TUNING_ROOTS)
-        from experiment.source_search import TUNING_VARIANTS
+        from experiment.legacy.source_search import TUNING_VARIANTS
         variants=full.split('export const VARIANTS')[1]
         for fam,ids in TUNING_VARIANTS.items():
             for v in ids:self.assertIn(f"id: '{v}'",variants)
@@ -670,7 +670,7 @@ class TuningDiscoveryTest(unittest.TestCase):
 
 class SoundMapDiscoveryTest(unittest.TestCase):
     def test_session_spreads_opening_follows_taste_and_never_pairs_near_copies(self):
-        from experiment.source_search import SoundMapDiscovery,MAP_OPENING,map_gap
+        from experiment.legacy.source_search import SoundMapDiscovery,MAP_OPENING,map_gap
         import random as stdrandom
         d=SoundMapDiscovery(renderer=lambda recipe:None);d.start('rise');d.rng=stdrandom.Random(2)
         unit=lambda i:d._unit(d.candidates[i]['recipe'])
@@ -891,13 +891,13 @@ class SoundMapDiscoveryTest(unittest.TestCase):
         # (not the final champion: pair 20 confirms the shortlist, which needs sounds heard twice, so it may end elsewhere)
         d.close()
     def test_map_recipe_matches_the_app_type(self):
-        from experiment.source_search import load_map_pool,map_recipe
+        from experiment.legacy.source_search import load_map_pool,map_recipe
         _,pool=load_map_pool();r=map_recipe(pool[0])
         self.assertEqual(set(r),{'version','kind','seed','motion','cell','voice','fx'})  # = MapRecipe in desktop/src/levels.ts
         self.assertIn("kind: 'map'",Path('desktop/src/levels.ts').read_text());self.assertIn(r['voice']['kind'],('plain','blocks','stack'))  # = MapVoice in desktop/src/mapVoice.ts
         self.assertEqual((r['fx']['follow'],r['fx']['size']),(1,2.5))  # as the full-drive check played it
     def test_winner_stays_and_the_last_pair_confirms_the_leader(self):
-        from experiment.source_search import SoundMapDiscovery,MAP_OPENING,MAP_PLAYOFF
+        from experiment.legacy.source_search import SoundMapDiscovery,MAP_OPENING,MAP_PLAYOFF
         import random as stdrandom
         d=SoundMapDiscovery(renderer=lambda recipe:None);d.start('rise');d.rng=stdrandom.Random(5)
         pitch=lambda i:d._unit(d.candidates[i]['recipe'])[0]

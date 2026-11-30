@@ -1,7 +1,7 @@
 import random
 import unittest
 
-from experiment.block_arms import EUBOBlocks, GuessBlocks
+from experiment.best_guess import GuessBlocks
 
 
 class GuessBlocksTest(unittest.TestCase):
@@ -22,10 +22,6 @@ class GuessBlocksTest(unittest.TestCase):
         self.assertTrue(all(sorted(r['roles'].values()) == ['explore', 'guess'] and set(r['roles']) == set(r['pair']) for r in data['history'][1:]))  # every pair after the motion pair
         self.assertLessEqual(d._sound(ev['final'])['pitch'], 1)  # the model learned the taste
         d.close()
-
-
-class EUBOBlocksTest(GuessBlocksTest):  # the same session with EUBO pairs passes the same checks
-    session = EUBOBlocks
 
 
 if __name__ == '__main__':

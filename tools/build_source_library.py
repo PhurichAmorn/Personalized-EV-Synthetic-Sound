@@ -2,7 +2,7 @@
 Usage: python -m tools.build_source_library [old|open] [count]   -> .cache/<pool>_library.json (old pool keeps .cache/source_library.json)"""
 import json,random,shutil,sys
 from concurrent.futures import ThreadPoolExecutor
-from experiment.source_search import METHODS,make_broad_recipe,make_open_recipe
+from experiment.legacy.source_search import METHODS,make_broad_recipe,make_open_recipe
 from experiment.source_render_queue import CACHE,SourceRenderer
 
 def main(pool='old',count=600):

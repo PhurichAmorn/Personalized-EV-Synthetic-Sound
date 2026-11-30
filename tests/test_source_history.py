@@ -1,6 +1,6 @@
 import hashlib, json, os, pathlib, tempfile, time, unittest
 from experiment.source_history import SourceHistory
-from experiment.source_search import OpenDiscovery
+from experiment.legacy.source_search import OpenDiscovery
 
 
 def renderer(recipe):

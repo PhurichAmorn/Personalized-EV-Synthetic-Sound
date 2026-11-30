@@ -4,7 +4,7 @@ descriptor; recipes outside the library (the current search's own proposals) go 
 Usage: python -m tools.benchmark_source_search [seeds] [pool]"""
 import hashlib,json,random,sys,time
 import numpy as np
-from experiment.source_search import METHODS,MAX_COMPARISONS,PLAYOFF_PAIRS,SourceDiscovery,make_broad_recipe,preference_features
+from experiment.legacy.source_search import METHODS,MAX_COMPARISONS,PLAYOFF_PAIRS,SourceDiscovery,make_broad_recipe,preference_features
 
 def hellinger(a,b):return float(np.linalg.norm(np.sqrt(np.maximum(a,0))-np.sqrt(np.maximum(b,0)))/np.sqrt(2))
 def vector(recipe):

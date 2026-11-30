@@ -10,10 +10,13 @@ Personalize sound runs source discovery, described first below. The legacy nativ
 
 ## Source discovery trial
 
-Personalize sound offers two searches (2026-11-27): **Best guess** (the default and standard session) and **Building blocks (previous)**, kept
-as a fallback. Both use the building-block sounds below. Sound families, Sound map and the Building blocks variants are no longer offered.
+Personalize sound runs one search, **Best guess** (`experiment/best_guess.py`), with no selector (since 2026-11-30). It uses the building-block
+sounds described under Building blocks below. Every other search, Building blocks included, is in `experiment/legacy/` (`source_search.py`,
+`block_arms.py`, `map_search.py`); the app cannot start them and only the benchmarks use them. Best guess stands alone: until 2026-11-30 it
+inherited from Building blocks and five older searches, and the move kept its pairs and exported records identical (checked on the same seeds
+and answers).
 
-### Best guess search (`source-blocks-guess-v1`, `GuessBlocks` in `experiment/block_arms.py`): the standard session
+### Best guess search (`source-blocks-guess-v1`, `GuessBlocks` in `experiment/best_guess.py`): the session
 
 Added 2026-11-27, after the Building blocks sessions showed the champion wandering (the challenger won 65% of champion pairs, so the last
 champion was often a recent lucky winner) and the four starts anchoring the result (the top texture left its start in 4 of 37 sessions).
@@ -37,7 +40,7 @@ Goal: one rule for every pair, easy to explain: no starts, no champion, no phase
 - **Export.** `evaluation` (below); each answered pair row has `roles` (id -> guess / explore) for that pair, because a candidate's
   `origin` is only the role of its first pair.
 
-### Best pair search (`source-blocks-eubo-v1`, `EUBOBlocks`): tried 2026-11-28, not offered
+### Best pair search (`source-blocks-eubo-v1`, `EUBOBlocks` in `experiment/legacy/block_arms.py`): tried 2026-11-28, not offered
 
 The Best guess session with one change: each pair is the pair whose better sound is best on average over 200 posterior draws of the taste,
 E[max(u(A), u(B))] (EUBO, Lin et al. 2022), searched among the top 100 sounds by posterior mean and the top 100 by mean + 2 SD. A is the
@@ -63,7 +66,7 @@ Wilcoxon signed-rank test.
 - **Limits:** the test follows the session at once (the paper used a separate day), and each sound is rated once. Analysis (Wilcoxon
   over participants) is not built yet.
 
-### Building-block search (`source-blocks-v1`, `BlockDiscovery`): the previous standard session ("Building blocks (previous)")
+### Building-block search (`source-blocks-v1`, `BlockDiscovery`): legacy since 2026-11-30 (`experiment/legacy/source_search.py`)
 
 Added 2026-11-21. No pool: each sound is built on the spot from building blocks (`experiment/sound_blocks.py`) and played by the app's existing stack voice (`mapVoice.ts`), so the app has no new synth code.
 
@@ -83,12 +86,12 @@ Added 2026-11-21. No pool: each sound is built on the spot from building blocks 
 - **Final list.** Bradley-Terry on the answers alone, at most 2 sounds per top texture, each clearly different from the others: another top, body, top level or synth knob, or 8+ semitones. One pitch step or the space alone does not count (final-list #2 and #3 differing only in those sounded alike, 2026-11-22).
 - **Export.** `liked` (every winner, and both sounds of a Both good answer), `repeats` (the replay and whether it agreed), `table`, the shortlist and the ranking as in the sound-map search.
 
-- **Experimental variants (2026-11-23, `experiment/block_arms.py`; no longer in the app since 2026-11-27, kept for the benchmark).** The same session with one change, in how pairs 5-14 are chosen: `blocks-infogain` challengers ordered by expected best of the pair (EUBO) over 200 draws from the same linear model, `blocks-random` challengers in random order (control); `blocks-robust` the champion is the Bradley-Terry best of everything heard, not the last winner; `blocks-pbo` challengers ordered by EUBO under a GP preference model (Hamming kernel on blocks, RBF on pitch and brightness); `blocks-duel` no champion, two sounds picked by two posterior draws of the same GP from 400 random table-passing sounds plus those heard. Policies `source-blocks-v1-<name>`. Benchmarked on simulated listeners 2026-11-23/24: none beat Building blocks by the bar set in advance (InfoGain is slightly better but under it); see docs/research/benchmark_blocks_results.md. Not tested with listeners.
+- **Experimental variants (2026-11-23, `experiment/legacy/block_arms.py`; no longer in the app since 2026-11-27, kept for the benchmark).** The same session with one change, in how pairs 5-14 are chosen: `blocks-infogain` challengers ordered by expected best of the pair (EUBO) over 200 draws from the same linear model, `blocks-random` challengers in random order (control); `blocks-robust` the champion is the Bradley-Terry best of everything heard, not the last winner; `blocks-pbo` challengers ordered by EUBO under a GP preference model (Hamming kernel on blocks, RBF on pitch and brightness); `blocks-duel` no champion, two sounds picked by two posterior draws of the same GP from 400 random table-passing sounds plus those heard. Policies `source-blocks-v1-<name>`. Benchmarked on simulated listeners 2026-11-23/24: none beat Building blocks by the bar set in advance (InfoGain is slightly better but under it); see docs/research/benchmark_blocks_results.md. Not tested with listeners.
 
 ### Sound-map search (phase 1, `source-map-regions-1`, `RegionMapDiscovery`): legacy, not offered since 2026-11-27
 
-The Region, Style and Heard map sessions moved to `experiment/legacy/map_search.py`; their base `SoundMapDiscovery` stays in
-`experiment/source_search.py` because Building blocks inherits from it. The text below describes them as they were.
+The Region, Style and Heard map sessions moved to `experiment/legacy/map_search.py`; their base `SoundMapDiscovery` is in
+`experiment/legacy/source_search.py`. The text below describes them as they were.
 
 Goal: test whether the same A/B session works over **generated** sounds instead of hand-made families, so the final sound is not limited to a
 fixed preset set. Personalize sound now has a search selector: *Building blocks* = `BlockDiscovery` (the default and standard session), *Sound families (baseline)* = `TuningDiscovery` (`source-tuning-v1`; hand-made families, variants and tuning moves, described in `experiment/source_search.py`), *Sound map (generated)* = this.

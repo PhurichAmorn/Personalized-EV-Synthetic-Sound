@@ -1,4 +1,4 @@
-"""Experimental pair-selection variants of the building-block session (2026-11-23), for listener tests in the app and for the simulated benchmark
+"""Legacy (moved 2026-11-30; benchmark only). Experimental pair-selection variants of the building-block session (2026-11-23), for listener tests in the app and for the simulated benchmark
 (tools/benchmark_blocks.py, docs/research/benchmark_blocks_plan.md). All four are BlockDiscovery with one change: how pairs 5-13 are chosen. Starts,
 playoff, replay, fine-tune pairs, the Bradley-Terry shortlist and the export are the same code, so a session differs from "Building blocks" only there.
   random : champion vs challenger, challengers in random order (the control: the tournament with no model)
@@ -10,7 +10,7 @@ Not benchmarked yet when added: treat as experimental."""
 import numpy as np
 from scipy.stats import norm
 from experiment import sound_blocks as sb
-from experiment.source_search import _ONE_HOT, BLOCK_FEATURE_NAMES, BLOCK_OPENING, BLOCK_PER_TOP, SHORTLIST, BlockDiscovery, block_features
+from experiment.legacy.source_search import _ONE_HOT, BLOCK_FEATURE_NAMES, BLOCK_OPENING, BLOCK_PER_TOP, SHORTLIST, BlockDiscovery, block_features
 
 CATS = ('body', 'top', 'partner', 'level', 'buzz', 'chord', 'bell', 'vowel')
 _VOC = {}
@@ -113,9 +113,6 @@ class DuelMixin:
         return cand[a], cand[next(int(k) for k in np.argsort(-f2) if k != a and self._clear(cand[a], cand[k]))]
 
 
-GUESS_MIN_GAP = .5  # octave-band gap a pair needs (another top texture or pitch always counts as different). ponytail: a guess between
-# .35 (heard in quiet listening, 2026-11-21) and pairs reported as "slight difference" while driving (.45-.49, 2026-11-27); check by ear in BeamNG
-
 
 def level_features(sound):
     """Block features with pitch and brightness as categories (one per level), not a value and its square. Tried 2026-11-27 because with
@@ -130,91 +127,7 @@ def level_features(sound):
 LEVEL_FEATURE_NAMES = [f'{k}={v}' for k, vs in _ONE_HOT for v in vs] + [f'pitch={p:g}Hz' for p in sb.PITCHES] + [f'brightness={b}' for b in BRIGHTNESS_GRID]
 
 
-class GuessBlocks(BlockDiscovery):
-    """Best guess vs might-be-better (agreed 2026-11-27): no starts, no champion, no refinement, no phases.
-    Pair 1 Rising vs Evolving (as Building blocks). Every later pair: A = the model's best guess (highest posterior mean over the session's sound
-    space), B = the sound one Thompson sample of the taste likes best, clearly different from A. The pair-2 winner is the evaluation baseline;
-    the podium #1 (posterior mean over the sounds heard) is the evaluated final."""
-    policy = 'source-blocks-guess-v1'
-    SUMMARIES = ('Best guess', 'Might be better (Thompson sample)')  # candidate origin of A and B
-    adaptive = 24  # 30 comparisons after the motion choice (6 + 24; 31 screens with it), since 2026-11-29: the pair-choice benchmark found +.07
-    # top-10% for 30 pairs over 20 (+.035 for 20 over 17). The motion choice is shown apart (SourceSearch.tsx) and not counted.
-    def _all_sounds(self):
-        """Every sound the safe-area table allows (body x top x partner x level x pitch x brightness step x synth knobs, each distinct sound
-        once), as the benchmark's ground truth (sb.pool / tools/benchmark_blocks.py truth()). Scored in full each pair: 2026-11-27, replaced
-        1000 random ones (a number carried over from Building blocks); a finite space this small is normally scored in full."""
-        import itertools
-        out, seen = [], set()
-        sounds = ({'body': body, 'top': top, 'level': level, 'pitch': pitch, 'brightness': br, 'partner': partner, **knobs}
-                  for body, top, level, pitch, br in itertools.product(sb.BODIES, sb.TOPS, sb.TOP_LEVELS, range(len(sb.PITCHES)), BRIGHTNESS_GRID)
-                  for partner in (None, *sb.PARTNERS.get(top, ())) for knobs in sb.knob_settings(top))
-        for s in sounds:
-            r = self._recipe(s)
-            if r and (k := sb.key(r['blocks']) + f"|{r['blocks']['brightness']}") not in seen: seen.add(k); out.append(r)
-        return out
-    def start(self, motion=None):
-        with self.lock: self.space = None; self.roles = None; self.ids = []
-        super().start(motion)
-    def _after_pair(self):
-        """The answered pair's roles go into its history row (roles: id -> 'guess' / 'explore'): a sound keeps the origin of its first pair, so
-        a sound that came in as a challenger and later returned as the best guess was labelled 'explore' in the record."""
-        if self.roles and set(self.roles) == set(self.history[-1]['pair']): self.history[-1]['roles'] = dict(self.roles)
-        super()._after_pair()
-    def _clear(self, a, b):
-        return a['blocks']['top'] != b['blocks']['top'] or a['blocks']['pitch'] != b['blocks']['pitch'] or not self.table or self._gap(a, b) >= GUESS_MIN_GAP
-    def _proposals(self):
-        mp = self.motion_pairs
-        if mp and self.completed < mp: return super()._proposals()  # the motion pair, as Building blocks
-        rows = self._choices()
-        if mp and self.completed == mp: self._set_motion(rows[:mp])
-        if self.space is None: self._build_space()
-        self.check_parent = None
-        self.ok = np.array([i not in self.excluded for i in self.ids]); self.met = {frozenset(r['pair']) for r in rows}
-        self.tie = np.array([self.rng.random() for _ in self.ids]) * 1e-9  # before any answer every sound is equal: a random one
-        a, b = self._pick()
-        if a is None or b is None: return []
-        self.rematch = [self._add(self.space[a], {'kind': 'guess', 'summary': self.SUMMARIES[0]}), self._add(self.space[b], {'kind': 'explore', 'summary': self.SUMMARIES[1]})]
-        self.roles = {self.rematch[0]: 'guess', self.rematch[1]: 'explore'}
-        return []
-    def _build_space(self):
-        self.space = self._all_sounds(); self.X = np.array([self._features(r) for r in self.space]); self.ids = [self._id(r) for r in self.space]
-    def _first(self, score):
-        """Index of the playable sound with the highest score."""
-        return max((k for k in range(len(self.ids)) if self.ok[k]), key=lambda k: score[k] + self.tie[k], default=None)
-    def _partner(self, a, score):
-        """Index of the highest-scoring sound that can be played against a: another sound, clearly different, not a pair already played."""
-        if a is None: return None
-        return next((k for k in np.argsort(-(score + self.tie)) if k != a and self.ok[k] and frozenset((self.ids[a], self.ids[k])) not in self.met
-                     and self._clear(self.space[a], self.space[k])), None)
-    def _pick(self):
-        """A = best guess (posterior mean), B = best under one Thompson sample. Benchmark arms (tools/benchmark_blocks.py) override this."""
-        a = self._first(self.X @ self._weights()); self._sample()
-        return a, self._partner(a, self.X @ self._w_sample)
-    def _rank_finalists(self):
-        """Podium: the heard sounds (in the chosen motion) by posterior mean, never one that lost every time, each clearly different, at most
-        BLOCK_PER_TOP per top texture."""
-        rows = self._ranking_rows(); heard = [i for i in dict.fromkeys(i for r in rows for i in r['pair']) if self.candidates[i]['recipe']['motion'] == self.motion]
-        won = {i for r in rows for i in ([r['winner']] if r['winner'] else r['pair'] if r['choice'] == 'good' else [])}
-        ranked = sorted(heard, key=lambda i: (i in won, self._utility(i)), reverse=True); self.finalists = []
-        for i in ranked:
-            if sum(self._sound(j)['top'] == self._sound(i)['top'] for j in self.finalists) < BLOCK_PER_TOP and all(self._distinct(i, j) for j in self.finalists): self.finalists.append(i)
-            if len(self.finalists) == SHORTLIST: break
-    def baseline(self):
-        """The driver's first choice before any learning: the winner of the first pair after the motion pair (Both good / Neither: the model's higher)."""
-        rows = self._choices()[self.motion_pairs:]
-        if not rows: return None
-        r = rows[0]; return r['winner'] or max(r['pair'], key=self._utility)
-    def export(self):
-        data = super().export()
-        data['evaluation'] = {'baseline': self.baseline(), 'final': self.finalists[0] if self.finalists else None}
-        data['note'] = ('Best guess vs might-be-better (2026-11-27). Pair 1 Rising vs Evolving on the Glass start (Both good or Neither keep Rising). '
-            f'Then every pair: A = the best guess (highest posterior mean of a Bayesian Bradley-Terry model over {len(BLOCK_FEATURE_NAMES)} block features, '
-            f'among all {len(self.space or ())} sounds that pass the safe-area table), B = the sound one Thompson sample of the taste '
-            f'(half spread) likes best, clearly different from A (another top texture or pitch, or octave-band gap >= {GUESS_MIN_GAP}), never a pair already played. '
-            'No starts, no champion, no phases. Both good / Neither: equal, and both beat / lose to a neutral sound. Podium: heard sounds by posterior mean, '
-            'a sound that never won left out, clearly different, at most 2 per top texture. evaluation: baseline = pair-2 winner, final = podium #1. '
-            'Each answered pair row has roles (id -> guess / explore) for that pair; a candidate\'s origin is only the role of its first pair.')
-        return data
+from experiment.best_guess import GuessBlocks  # noqa: E402  (the app session, stand-alone since 2026-11-30; EUBO below builds on it)
 
 
 class EUBOBlocks(GuessBlocks):
@@ -245,7 +158,7 @@ class EUBOBlocks(GuessBlocks):
         return data
 
 
-# The sessions the app offers (backend/bridge.py, Search selector).
+# Building blocks variants (no longer in the app since 2026-11-27; benchmark only).
 class RandomBlocks(RandomMixin, BlockDiscovery): policy = 'source-blocks-v1-random'
 class InfoGainBlocks(InfoGainMixin, BlockDiscovery): policy = 'source-blocks-v1-infogain'
 class RobustBlocks(RobustMixin, BlockDiscovery): policy = 'source-blocks-v1-robust'

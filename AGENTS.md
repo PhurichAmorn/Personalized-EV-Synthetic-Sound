@@ -21,7 +21,7 @@ Read [the project architecture guide](docs/system/project_architecture.md) for r
 
 ## Reading the repo
 
-Start from the layer the task touches. Open these only when the task needs them: `tools/` (one-off render and analysis scripts), `docs/research/` (long evidence notes), `artifacts/` (generated output), and the old native-profile search in `experiment/legacy/`, `desktop/src/legacy/`, and `tests/legacy/` (kept as a baseline; the app cannot start it).
+Start from the layer the task touches. Open these only when the task needs them: `tools/` (one-off render and analysis scripts), `docs/research/` (long evidence notes), `artifacts/` (generated output), and the older searches in `experiment/legacy/`, `desktop/src/legacy/`, and `tests/legacy/` (Building blocks, its variants, the sound-map and native-profile searches; kept for the benchmarks and as baselines; the app cannot start them). The app's search is `experiment/best_guess.py`.
 
 ## Project documents
 

@@ -1,11 +1,11 @@
 """Sound map sessions (legacy, moved here 2026-11-27): Region map, Style map and Heard map searches over the generated sound pool
 (tools/sound_map). No longer offered in the app (the app offers Best guess and Building blocks); kept for the record and for
-tools/benchmark_sound_map.py. Their base class SoundMapDiscovery stays in experiment/source_search.py: Building blocks inherits from it."""
+tools/benchmark_sound_map.py. Their base class SoundMapDiscovery is in experiment/legacy/source_search.py."""
 import random
 
 import numpy as np
 
-from experiment.source_search import *  # noqa: F401,F403  (the base classes and MAP_* constants these sessions build on)
+from experiment.legacy.source_search import *  # noqa: F401,F403  (the base classes and MAP_* constants these sessions build on)
 
 MAP_REGIONS=6      # regions of the pool (k-means on the heard traits)
 MAP_EXPLORE=10     # pairs 1-10 compare regions; pairs 11-19 search inside the listener's two best regions

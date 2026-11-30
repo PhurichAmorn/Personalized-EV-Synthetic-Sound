@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from experiment import sound_blocks as sb
-from experiment.source_search import BlockDiscovery
+from experiment.legacy.source_search import BlockDiscovery
 
 
 def fake_table(path, fail_from=None):

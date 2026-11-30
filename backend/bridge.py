@@ -2,8 +2,7 @@
 
 import math
 from audio import SOUND_RECIPES
-from experiment.block_arms import GuessBlocks
-from experiment.source_search import BlockDiscovery
+from experiment.best_guess import GuessBlocks
 from experiment.source_history import SourceHistory
 from experiment.evaluation import Evaluation
 
@@ -11,10 +10,9 @@ from experiment.evaluation import Evaluation
 class DesktopBridge:
     def __init__(self, controller):
         self.controller = controller
-        # Per session (2026-11-27): 'blocks-guess' = Best guess vs might-be-better (experiment/block_arms.py GuessBlocks), the standard
-        # session with the blind evaluation; 'blocks' = Building blocks (experiment/source_search.py), the previous session, kept as a fallback.
-        # The other searches (Sound families, Sound map, the Building blocks variants) are no longer offered; their code stays for the benchmarks.
-        self.searches = {'blocks-guess': GuessBlocks(), 'blocks': BlockDiscovery()}  # Best pair (EUBOBlocks) offered 2026-11-28 only: narrowed too early (docs/research/benchmark_guess_results.md)
+        # One search since 2026-11-30: Best guess (experiment/best_guess.py) with the blind evaluation. Building blocks and the older searches
+        # are in experiment/legacy/ (benchmarks only); 'blocks-guess' stays the search name in the start command.
+        self.searches = {'blocks-guess': GuessBlocks()}
         self.source_discovery = self.searches['blocks-guess']
         self.history = SourceHistory(self.source_discovery)
         self.evaluation = Evaluation(self.history)  # blind baseline-vs-final rating after a session
@@ -97,7 +95,9 @@ class DesktopBridge:
         motion = payload.get('motion') if payload.get('motion') in ('rise', 'evolving') else 'rise'
         if sound['body'] not in sb.BODIES or sound['top'] not in sb.TOPS or sound['level'] not in sb.TOP_LEVELS or not 0 <= int(sound['pitch']) < len(sb.PITCHES):raise ValueError('Unknown block')
         if sound['partner'] and sound['partner'] not in sb.PARTNERS.get(sound['top'], ()):sound['partner'] = None
-        recipe = self.searches['blocks']._recipe(sound, motion)
+        g = self.searches['blocks-guess']
+        if g.table is None: g.table = sb.load_table(g.table_path)  # the session loads it at start; Sound Lab needs it before any session
+        recipe = g._recipe(sound, motion)
         return {'recipe': recipe} if recipe else {'error': 'This combination fails the safe-area drive check at this brightness, so a session would never play it. Lower the brightness or change a block.'}
 
     @staticmethod

@@ -20,7 +20,7 @@ from generate import (PLAIN_GENES, PLAIN_CHOICES, BLOCK_GENES, FX_GENES, FX_CHOI
                       root_hz, check, gap, describe)
 from score import prepare
 from drive import LIBRARY_FX
-from experiment.source_search import SoundMapDiscovery, map_unit, map_recipe, MAP_OPENING, STYLE_PAIRS
+from experiment.legacy.source_search import SoundMapDiscovery, map_unit, map_recipe, MAP_OPENING, STYLE_PAIRS
 
 QUICK = {'S': 1.3, 'R': .263, 'F': .302, 'C': 70}  # quick-check limits tuned to the full drive (calibrate.py, 2026-11-17)
 CANDIDATES = 30                                    # variations rendered and scored by the model per pair (cheap)

@@ -17,8 +17,6 @@ export type SourceDiscoveryState = { active: boolean; busy: boolean; error: stri
 const ANSWERS = [['A', 'Prefer A'], ['B', 'Prefer B'], ['neither', 'Neither'], ['good', 'Both good']] as const
 type Answer = typeof ANSWERS[number][0]
 type Command = (name: string, payload?: Record<string, unknown>) => Promise<unknown> | void
-type SearchKind = 'blocks-guess' | 'blocks'
-const SEARCHES: [SearchKind, string][] = [['blocks-guess', 'Best guess'], ['blocks', 'Building blocks (previous)']]  // a button list, not a <select>: the native dropdown popup is unreadable in the BeamNG overlay
 export default function SourceSearch({ hidden, discovery, onCommand, onContext, onAudition, onStop, playing, running, activity, mode, onModeChange, analyser }: { analyser: () => AnalyserNode | null; hidden: boolean; discovery?: SourceDiscoveryState; onCommand: Command; onContext: () => Record<string, unknown>; onAudition: (candidate: DiscoveryCandidate, input: 'driving' | 'simulated') => Promise<boolean | string>; onStop: () => void; playing: boolean; running: boolean; activity: boolean; mode: GranularMode; onModeChange: (mode: GranularMode) => void }) {
   const [audition, setAudition] = useState<string | null>(null)
   const [readyAudition, setReadyAudition] = useState<string | null>(null)
@@ -33,7 +31,6 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
   const [ratings, setRatings] = useState<Record<string, number>>({})
   const [choice, setChoice] = useState<Answer | null>(null)
   const [showMore, setShowMore] = useState(false)  // shortlist #4-5
-  const [search, setSearch] = useState<SearchKind>('blocks-guess')  // which search the next session uses: Best guess is the standard; Building blocks is the previous session
   const heard = useRef(new Set<string>())
   // Highest speed (km/h) reached while each sound of the pair was playing; sent with every answer so the record shows whether the whole range was heard.
   const speedPeaks = useRef<Record<string, number>>({})
@@ -106,17 +103,16 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
   // After the session the final sound keeps playing (through the last question and the thank-you), labelled as the driver's sound.
   const playFinal = (candidate: DiscoveryCandidate) => { auditionSequence.current++; if (nowPlaying?.id !== candidate.id || !playing) void onAudition(candidate, 'driving'); setNowPlaying({ id: candidate.id, kind: 'final' }) }
   // Pair 1 asks Rising vs Evolving (same sound), so the session starts with one button.
-  const [menuOpen, setMenuOpen] = useState(false)
   const [participant, setParticipant] = useState(false)  // ticked before Start: the saved session is labelled as a real participant's
   const [tipOpen, setTipOpen] = useState(false)  // how to drive: shown once when Start session is clicked, then the session starts
   const [newSession, setNewSession] = useState(false)  // after a finished session only New session shows; clicking it brings back the search list
   const begin = async () => {
-    setNewSession(false); setMenuOpen(false); setSessionStarting(true); setError('')
+    setNewSession(false); setSessionStarting(true); setError('')
     onStop(); if (!running) playWelcome()  // the session starts the car too: same welcome as the START button
     try {
       const vehicle = await onCommand('vehicleStart') as { running?: boolean; starting?: boolean } | null
       if (vehicle ? (!vehicle.running && !vehicle.starting) : !running) return
-      onModeChange('rise'); await onCommand('sourceDiscoveryStart', { search, participant }); setParticipant(false)
+      onModeChange('rise'); await onCommand('sourceDiscoveryStart', { search: 'blocks-guess', participant }); setParticipant(false)
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Could not start session.')
     } finally {
@@ -179,8 +175,7 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
       <div className="source-comparison-header"><div className="source-session-summary">{discovery && !saved && <span>{final ? t('Final round {n} / {total} · ', { n: (discovery.playoffDone ?? 0) + 1, total: discovery.playoffTotal ?? 6 }) : ''}{(() => {  // the motion choice (Rising vs Evolving) is its own step, not counted as a comparison
         const mp = discovery.motionPairs ?? 0, step = discovery.step ?? discovery.completed, total = (discovery.totalSteps ?? 30) - mp
         return discovery.active && step < mp ? t('Motion choice') : t('{n} / {total} comparisons', { n: Math.min(step - mp + (discovery.active ? 1 : 0), total), total })
-      })()}</span>}</div><div className="flex flex-wrap items-center gap-2">{discovery && !discovery.active && (!discovery.completed || newSession) && <button type="button" className="control" aria-label="Search" aria-haspopup="listbox" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)} onKeyDown={event => { if (event.key === 'Escape') setMenuOpen(false) }}>{t(SEARCHES.find(([value]) => value === search)?.[1] ?? '')} <span aria-hidden="true">{menuOpen ? '▴' : '▾'}</span></button>}{discovery && !discovery.active && (!discovery.completed || newSession) && <label className="participant-check"><input type="checkbox" checked={participant} disabled={sessionStarting} onChange={e => setParticipant(e.target.checked)} /> {t('Participant session')}</label>}{discovery && ((nowPlaying && playing) || preparing) && <div className="ml-auto flex min-w-0 items-center gap-x-3 whitespace-nowrap">{nowPlaying && playing && <p className="min-w-0 truncate text-sm text-neutral-200" role="status">{t('▶ Now playing:')} <strong>{nowPlayingText}</strong></p>}{preparing && <span className="spinner shrink-0" role="status" aria-label={t('Preparing…')} />}</div>}</div><span className="overlay-only-close"><PersonalizeCloseButton /></span></div>
-      {discovery && !discovery.active && (!discovery.completed || newSession) && menuOpen && <ul className="search-dropdown-list" role="listbox" aria-label="Search">{SEARCHES.map(([value, label]) => <li key={value} role="option" aria-selected={search === value}><button type="button" className={search === value ? 'selected' : ''} onClick={() => { setSearch(value); setMenuOpen(false) }}>{t(label)}</button></li>)}</ul>}
+      })()}</span>}</div><div className="flex flex-wrap items-center gap-2">{discovery && !discovery.active && (!discovery.completed || newSession) && <label className="participant-check"><input type="checkbox" checked={participant} disabled={sessionStarting} onChange={e => setParticipant(e.target.checked)} /> {t('Participant session')}</label>}{discovery && ((nowPlaying && playing) || preparing) && <div className="ml-auto flex min-w-0 items-center gap-x-3 whitespace-nowrap">{nowPlaying && playing && <p className="min-w-0 truncate text-sm text-neutral-200" role="status">{t('▶ Now playing:')} <strong>{nowPlayingText}</strong></p>}{preparing && <span className="spinner shrink-0" role="status" aria-label={t('Preparing…')} />}</div>}</div><span className="overlay-only-close"><PersonalizeCloseButton /></span></div>
       {!discovery && <p className="mt-3 text-sm text-neutral-400">Restart the app to load source discovery.</p>}
       {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}
       {discovery && !discovery.active && !saved && !newSession && (discovery.finalists?.length || discovery.completed) ? <p className="mt-3 text-sm text-neutral-300" role="status">{newSession ? '' : discovery.finalists?.length ? t('Session complete · {n} comparisons.', { n: discovery.step ?? discovery.completed }) + (discovery.final || noPodium ? '' : t(' Choose your final sound from your shortlist below.')) : discovery.completed ? t('Session finished after {n} comparisons.', { n: discovery.completed }) : ''}</p> : null}

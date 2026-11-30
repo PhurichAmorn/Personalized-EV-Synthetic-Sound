@@ -12,9 +12,11 @@ from multiprocessing import Pool
 from unittest import mock
 import numpy as np
 from scipy.stats import norm
-from experiment import block_arms as ba, sound_blocks as sb, source_search as ss
-from experiment.block_arms import enc
-from experiment.source_search import BlockDiscovery, block_features, block_moves
+from experiment import best_guess, sound_blocks as sb
+from experiment.best_guess import GuessBlocks
+from experiment.legacy import block_arms as ba, source_search as ss
+from experiment.legacy.block_arms import enc
+from experiment.legacy.source_search import BlockDiscovery, block_features, block_moves
 
 ORACLES = ('matched', 'multimodal', 'interaction', 'label', 'psycho')
 GOOD_Z, NEITHER_Z = float(os.environ.get('GOOD_Z', 3)), float(os.environ.get('NEITHER_Z', 0))  # env override only for the Both/Neither-removed sensitivity run (GOOD_Z=1e9 NEITHER_Z=-1e9). Both good when both sounds are above GOOD_Z SD, Neither when both are below NEITHER_Z SD. Calibrated 2026-11-23 to the real block sessions
@@ -81,7 +83,12 @@ class Duel(GPScores, ba.DuelMixin, ba.FreeMixin, Base): pass
 class Robust(ba.RobustMixin, Base): pass
 
 
-class Guess(ba.GuessBlocks, Base): pass  # best guess vs might-be-better (2026-11-27): no starts, no champion
+class Guess(GuessBlocks):  # best guess vs might-be-better (2026-11-27): the app session (experiment/best_guess.py) with a seed and no rendering
+    def __init__(self, seed, adaptive):
+        super().__init__(renderer=lambda r: None); self.adaptive = adaptive; self._seed = seed
+    def held_out_scores(self, X): return X @ self._weights()
+    def start(self, motion='rise'):
+        with mock.patch.object(best_guess.random, 'SystemRandom', lambda: random.Random(self._seed)): super().start(motion)
 
 
 class GuessLevels(Guess):  # trial 2026-11-27: pitch and brightness levels as categories (lower top-10%, not adopted)
