@@ -328,4 +328,4 @@ Favorite selection is explicit. The saved favorite is not automatically the high
 
 New sessions use schema version 3, probe version 2, and algorithm IDs `three-lineage-probe-v1`, `gp-preference-probe-v1`, or `recipe-pairwise-v2`. Stored candidates include full profiles so future DSP changes do not silently change old audition sounds. Legacy mappings remain supported only where the loader recognizes their version; schema 1–2 numeric-GP sessions are not loaded.
 
-For research findings and the proposed character-first redesign, see [Interactive preference research](../research/preference/interactive_search_research.md). That redesign is a proposal; the legacy search behaves as the schedule above.
+For research findings on interactive search, see [Interactive preference research](../research/preference/interactive_search_research.md).

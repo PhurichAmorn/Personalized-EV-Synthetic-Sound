@@ -6,21 +6,19 @@ Start here to find the evidence behind the project. For how the app works now, s
 
 - **Current:** results for the search used in the app.
 - **Reference:** evidence and project findings. Not everything described is used in the app.
-- **Mixed:** useful evidence alongside outdated plans or app details. Check the system docs for current behavior.
 - **Archived:** results for older searches, kept as a record of what was tested.
 
 ## Sound
 
 | Document | Status | Main takeaway |
 | --- | --- | --- |
-| [Sound design research](sound/sound_design_research.md) | Mixed | No sound or frequency range suits everyone. Measure preference separately from how clearly a sound communicates what the car is doing. Includes published evidence, OEM references, and project measurements and listening notes. |
-| [GS personalization baseline](gs_personalization_baseline.md) | Mixed | Check the sound material and playback before personalizing them. The Sound Lab comparison it describes is no longer in the app. |
+| [Sound design research](sound/sound_design_research.md) | Reference | No sound or frequency range suits everyone. Measure preference separately from how clearly a sound communicates what the car is doing. Separates published evidence, OEM references and project measurements; many measurements come from older versions. |
 
 ## Preference learning
 
 | Document | Status | Main takeaway |
 | --- | --- | --- |
-| [Interactive preference research](preference/interactive_search_research.md) | Mixed | Covers ratings, pairwise choices and search methods. Published studies do not establish 15–20 comparisons as the best session length. Its character-first design was not implemented. |
+| [Interactive preference research](preference/interactive_search_research.md) | Reference | Covers ratings, pairwise choices and search methods. The published studies do not establish one best session length. A fair algorithm comparison needs the same feedback, sounds, limits and number of comparisons. |
 
 ## Literature review
 
