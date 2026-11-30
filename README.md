@@ -4,6 +4,61 @@ EV Sound Lab is a desktop research prototype for personalizing procedural electr
 
 **Research group:** Makoto Fukumoto Lab, FIT
 
+## Getting started
+
+### Prerequisites
+
+- Git
+- Python 3.12
+- Node.js 22 LTS (22.12 or later)
+- Rust
+- A C++17 compiler: Visual Studio Build Tools with the C++ workload on Windows, or Xcode Command Line Tools on macOS
+
+You also need an audio output device. A game controller is optional.
+
+### Setup
+
+1. **Download the project.**
+
+   ```sh
+   git clone https://github.com/PhurichAmorn/Personalized-EV-Synthetic-Sound.git
+   cd Personalized-EV-Synthetic-Sound
+   ```
+
+2. **Start the app.** The launcher installs the project's dependencies, builds the audio module and opens the app. The first start takes several minutes.
+
+   Windows:
+
+   ```powershell
+   .\launch_windows.cmd
+   ```
+
+   macOS:
+
+   ```sh
+   ./launch.sh
+   ```
+
+3. **Choose what to drive with.** If asked, choose a language. Then choose:
+   - **Simulator** for the full dashboard and built-in vehicle. Drive with W/S or a controller.
+   - **BeamNG** (Windows) for a small overlay on top of the game. Follow [Use with BeamNG](#use-with-beamng) first.
+
+### Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| A required tool is not found | Install the missing prerequisite, open a new terminal and start the app again. |
+| The `.venv` uses the wrong Python version (macOS) | Delete the project's `.venv` folder, then run `./launch.sh` again. The Windows launcher recreates it for you. |
+| The audio module does not build | Check that the C++ compiler is installed, then look for the first line containing `error`. |
+| `EBUSY` or locked files (Windows) | Close other programs using the project folder, then run `.\launch_windows.cmd` again. It also stops leftover app processes. |
+| Windows setup still fails | Run `.\launch_windows.cmd -Clean` to reinstall the frontend packages and rebuild the audio module. |
+
+## Use with BeamNG
+
+You can drive in BeamNG.drive while EV Sound Lab plays the sound and shows a small overlay on top of the game. A telemetry mod sends the vehicle's speed, pedals and motor data to the app.
+
+You need BeamNG.drive 0.32 or later on the **same computer** as EV Sound Lab. Get the app running first, then follow the **[BeamNG setup tutorial](beamng/evsound_telemetry/README.md)**.
+
 ## Stack
 
 | Layer | Tech |
@@ -17,8 +72,6 @@ EV Sound Lab is a desktop research prototype for personalizing procedural electr
 | Numerical/audio utilities | NumPy + SciPy |
 | Native build and tests | CMake |
 
-A desktop audio output device is required to listen. A game controller is optional; keyboard controls are available.
-
 ## Repository layout
 
 ```text
@@ -26,47 +79,20 @@ A desktop audio output device is required to listen. A game controller is option
 ├── beamng/                 # BeamNG telemetry protocol mod
 ├── backend/                # Python simulator sidecar and input/audio services
 ├── desktop/                # React frontend and Tauri/Rust shell
-├── docs/                   # Project guides, sound-design research, and proposals
+├── docs/                   # Project guides, research, and BeamNG integration
 ├── experiment/             # Preference search and session management
 ├── simulation/             # Vehicle and powertrain model
 ├── tests/                  # Python and native engine tests
 ├── tools/                  # Development utilities
-├── launch.sh               # Environment setup and desktop development launcher
+├── launch.sh               # macOS setup and app launcher
+├── launch_windows.cmd      # Windows setup and app launcher
 └── requirements.txt        # Python dependencies
 ```
 
-## Getting started
+## Documentation
 
-### Requirements
-
-Python 3.12, Node.js/npm, Rust, and a C++17 compiler. On macOS, install Xcode Command Line Tools if a compiler is not available.
-
-### Setup
-
-```sh
-git clone https://github.com/PhurichAmorn/Personalized-EV-Synthetic-Sound.git ev-sound-lab
-cd ev-sound-lab
-python3.12 -m venv .venv
-.venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python setup.py build_ext --inplace
-cd desktop
-npm ci
-npm run tauri dev
-```
-
-This starts the Tauri window, Vite frontend, and Python simulator sidecar. After setup, `./launch.sh` from the repository root checks the environment and starts the app. `cd desktop && npm run dev` starts Vite only; it does not start the Tauri shell or simulator sidecar. The launcher requires the native audio extension to build successfully and stops with an error if compilation fails.
-
-At launch, a chooser opens either **Simulator** (full dashboard with the built-in vehicle model) or **BeamNG** (a small always-on-top overlay driven by the BeamNG telemetry mod). See the [BeamNG integration guide](docs/integrations/beamng_audio_integration.md) for mod setup.
+See the [documentation guide](docs/README.md) for repository architecture, vehicle physics, interactive search, both sound-generation approaches, research findings, and BeamNG integration.
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
-## Documentation
-
-See the [documentation guide](docs/README.md) for repository architecture, vehicle physics, interactive search, both sound-generation approaches, research findings, and integration proposals.
-
-## Windows quick start
-
-Run `launch_windows.cmd` from the repo folder (needs Node LTS, Rust via rustup, Python 3.12 and Visual Studio Build Tools; no admin rights for the first three). It stops leftover processes (the usual cause of `EBUSY`), installs only what changed, builds the native audio module when its sources changed, and starts the app. Use `launch_windows.cmd -Clean` for a full reset of `node_modules` and the native build, and `-Pull` to run `git pull` first.

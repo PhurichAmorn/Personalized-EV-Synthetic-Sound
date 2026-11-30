@@ -54,15 +54,19 @@ browser plays. The browser plays:
 
 - **Personalize sound sessions:** each candidate is built from building blocks (`experiment/sound_blocks.py`, voice
   `desktop/src/stackVoice.ts` via `mapVoice.ts`) and played while driving. See [Interactive algorithm](interactive_algorithm.md).
-- **Rising / Evolving on the dashboard:** the driver's own sound (the newest saved final sound, kept across restarts), or the stock
-  source before any session.
+- **Rising / Evolving on the dashboard and BeamNG overlay:** the standard sound when the app starts. The driver's own sound plays after
+  they finish a session and get a final sound, or select a saved sound, in the current app run. Saved sounds stay available after a
+  restart, but the app returns to the standard sound.
 - **Sound Lab:** a block builder for listening to any block combination with a simulated drive, and a count of how many sounds a
   session can reach.
 
-Five-second stereo stems loop through a granular player on the audio thread (`desktop/public/audio/granular-processor.mjs`).
-`desktop/src/drivingSoundMapping.ts` maps vehicle state (pedal, signed motor load, speed, RPM, acceleration) to pitch, level, layer
-balance and brightness for each motion mode: Rising climbs with speed and opens under acceleration; Evolving adds overlapping rising
-phrases whose cycle follows demand. Sound starts only with motion or pedal, and regeneration leaves only a quiet trace. Code is
+Five-second stereo stems loop through a granular player on the audio thread (`desktop/public/audio/granular-processor.mjs`). Each new
+grain's position is adjusted to line up with the previous grain and reduce discontinuities; the positions are not random.
+`desktop/src/drivingSoundMapping.ts` turns vehicle state (pedals, signed motor load, speed, RPM, acceleration) into playback targets.
+Session sounds use these to control pitch, level, layer balance and brightness. Their brightness follows pedal and drive load, while layer
+balance also follows speed. The standard sound also gets brighter with acceleration. Rising climbs with speed. Evolving also crossfades
+two voices an octave apart; they move up as speed rises and back down as it falls, at a pace set for the selected car.
+Sound starts only with motion or pedal, and regeneration leaves only a quiet trace. Code is
 authoritative for the exact curves and smoothing times. Real-time performance and listening quality are judged in drives, not
 qualified by tests.
 
@@ -78,4 +82,4 @@ Run `.venv/bin/python -m tools.check_signals input.wav --output artifacts/signal
 
 `audio/engine.cpp`, `audio/dsp.cpp`, `audio/order.cpp`, and `audio/config.cpp` implement the native engine, synthesis layers, order synthesizer, and profiles. `audio/bindings.cpp` exposes the engine to Python. `./launch.sh` builds the required extension before starting the Tauri app. If native loading or audio output fails, the app reports that failure; no Python fallback renderer exists.
 
-For research findings, OEM design references, and analyzed clip trends, see [Sound design research](../research/sound_design_research.md). The browser path's design history is in [Source-first sound approach](../design/source_first_sound_approach.md). For interactive candidate groups and search policy, see [Interactive algorithm](interactive_algorithm.md).
+For research findings, OEM design references, and analyzed clip trends, see [Sound design research](../research/sound_design_research.md). The browser path's design goals and open questions are in [Source-first sound approach](../design/source_first_sound_approach.md). For interactive candidate groups and search policy, see [Interactive algorithm](interactive_algorithm.md).

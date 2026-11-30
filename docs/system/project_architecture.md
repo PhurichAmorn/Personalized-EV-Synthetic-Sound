@@ -16,7 +16,7 @@ This guide shows where project responsibilities live and how the desktop, vehicl
 | `experiment/` | The search session (Best guess, `experiment/best_guess.py`; every older search, including the native-profile one, lives in `experiment/legacy/` for the benchmarks), candidate profiles, local session persistence. Source-discovery sessions autosave to untracked `experiment_data/source_history/` and appear in the Sound trace page; trace previews are re-rendered on demand and discarded when the page closes | [Interactive algorithm](interactive_algorithm.md) |
 | `tools/` | Offline audio analysis and rendering utilities; not part of normal runtime | [Sound design research](../research/sound_design_research.md) |
 | `tests/` | Automated checks for backend, simulation, audio, and UI-facing bridge behavior | Relevant source module |
-| `docs/` | Durable behavior/design guidance, research findings, and integration proposals | [Documentation guide](../README.md) |
+| `docs/` | Durable behavior/design guidance, research findings, and the BeamNG integration guide | [Documentation guide](../README.md) |
 | `experiment_data/` | Local participant and search records; gitignored | Never overwrite or publish as source material |
 
 The root [README](../../README.md) covers setup, dependencies, and launching. `./launch.sh` starts the development app; `cd desktop && npm run dev` runs Vite only.
@@ -36,15 +36,15 @@ Python backend.sidecar
 
 React UI (same window)
   └─ Web Audio: granular player (granular-processor.mjs) playing building-block sounds
-     (Personalize sessions, the driver's sound on Rising / Evolving, Sound Lab); native output muted meanwhile
+     (Personalize sessions, a saved sound on Rising / Evolving, Sound Lab) or the standard sound (Rising / Evolving); native output muted meanwhile
 ```
 
-The UI sends commands and displays snapshots. The Python controller owns live application state and passes pedal inputs to the vehicle model. The experiment search proposes sound profiles but does not alter vehicle physics. The controller passes vehicle state and the active profile to the C++ engine. Only one path sounds at a time: `desktop/src/SoundEditor.tsx` decides, and the `sourceAudition` command mutes the native engine while the browser plays. Sound output does not feed back into simulated torque or acceleration. At startup the user picks Simulator (dashboard window) or BeamNG (overlay window); the overlay switches the controller to the BeamNG source, and stale telemetry fades the sound instead of falling back to the simulator.
+The UI sends commands and displays snapshots. The Python controller owns live application state and passes pedal inputs to the vehicle model. The experiment search proposes sound profiles but does not alter vehicle physics. The controller passes vehicle state and the active profile to the C++ engine. Only one path sounds at a time: `desktop/src/SoundEditor.tsx` decides, and the `sourceAudition` command mutes the native engine while the browser plays. Sound output does not feed back into simulated torque or acceleration. At startup the user picks Simulator (dashboard window) or BeamNG (overlay window); the overlay switches the controller to the BeamNG source, and does not switch back to the simulator if telemetry stops. Instead, the sound fades out until data returns (see [BeamNG limits](../integrations/beamng_audio_integration.md#limits)).
 
 ## Change boundaries
 
 - Change `simulation/` when vehicle motion, braking, battery limits, or pedal behavior changes. Keep its intended behavior in [Vehicle physics](vehicle_physics.md).
-- Change `audio/` when synthesis or sound-to-state mapping changes. Keep the existing method's behavior contract in [Sound behavior](sound_behavior.md); keep the source-first proposal separate in [Source-first sound approach](../design/source_first_sound_approach.md).
+- Change `audio/` when synthesis or sound-to-state mapping changes. Keep the existing method's behavior contract in [Sound behavior](sound_behavior.md); keep design goals and open questions for the browser sound path in [Source-first sound approach](../design/source_first_sound_approach.md).
 - Change `experiment/` when candidate generation, comparison feedback, or preference policy changes. Keep the search goal and current policy in [Interactive algorithm](interactive_algorithm.md).
 - Change `desktop/` or `backend/` when the interface, transport, or command flow changes. Update this guide only when ownership or data flow changes in a lasting way.
 

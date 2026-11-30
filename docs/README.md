@@ -11,8 +11,7 @@ These documents help developers, researchers, and AI agents understand the proje
 | [Interactive algorithm](system/interactive_algorithm.md) | Search purpose, listener feedback, candidate schedule, persistence, and current version | Changing comparisons, algorithms, candidate generation, or session records |
 | [Source-search benchmark](system/source_search_benchmark.md) | Simulated-listener benchmark for the older source-discovery approaches (pools and searches); out of date | Comparing the older approaches; for the current session see Best guess results below |
 | [Sound behavior](system/sound_behavior.md) | Native procedural C++ method (the baseline themes) and the browser source path | Changing either sound path or the rule for which one plays |
-| [Source-first sound approach](design/source_first_sound_approach.md) | Second method: sound material, renderer, mapping, listening goals, and validation order | Working on the browser sound path that Personalize sound and the Rising / Evolving buttons use |
-| [Generated source plan](design/generated_source_plan.md) | Proposed pilot: text-to-audio source clips, conditioning, listening check, and git policy for generated audio | Generating or evaluating new source material; not implemented |
+| [Source-first sound approach](design/source_first_sound_approach.md) | Goals, current design choices, evaluation principles and open questions for the browser sound path | Planning or evaluating changes to the sound used by Personalize sound and Rising / Evolving |
 
 ## Research and integration references
 
@@ -22,7 +21,7 @@ These documents help developers, researchers, and AI agents understand the proje
 - [Interactive preference research](research/interactive_search_research.md): IEC, pairwise GP/PBO, and music-preference evidence; distinguishes research results from project proposals.
 - [Personalization approaches](research/personalization_approaches.md): literature review of alternatives to rating-based IEC, granular and AI source generation, OEM EV sound practice, and comfort guards; [supporting notes](research/personalization_approaches_notes/). Some sources were seen only as abstracts or snippets; the notes flag them.
 - [GS personalization baseline](research/gs_personalization_baseline.md): perceptual control groups, granular qualification, parameter sensitivity and recorded-string/hall baseline comparison; audition implemented, parameter search still proposed.
-- [BeamNG integration](integrations/beamng_audio_integration.md): how to run the app from BeamNG telemetry with the overlay (implemented), plus the proposed in-game FMOD audio path (not implemented).
+- [BeamNG integration](integrations/beamng_audio_integration.md): how BeamNG vehicle data reaches the overlay and desktop sound, how it is used, the supported car and current limits. Includes a link to the setup tutorial.
 
 The repository [README](../README.md) covers setup and technology stack. Tauri is the current desktop UI; no migration-status document is maintained.
 

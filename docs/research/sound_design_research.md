@@ -17,7 +17,7 @@ The pilot recipe windows and render measurements below are project-specific snap
 - **Measure preference and usefulness separately:** liking a sound does not prove that it communicates speed, load, or regeneration. Combine preference with character descriptions and, where needed, a state-identification task.
 - **OEM methods vary:** published material describes granular processing, composed source libraries, recorded/processed drive sounds, and soundscapes. Granular synthesis is one option, not a universal EV method. Exact input curves and DSP architectures are generally undisclosed.
 - **The supplied clips are not synchronized experiments:** speech, road/wind/rain, compression, edits, and unknown driving state can affect measured features. A pitch or spectral change in a video is not proof of throttle/speed mapping.
-- **Project implication:** preserve the current oscillator method as baseline. Evaluate an original source-first method as a separate approach; do not call either an OEM replica.
+- **Project implication:** preserve the current oscillator method as baseline. Keep the original source-first method, now used in the browser sound path, separate; do not call either an OEM replica.
 
 ## What prior work suggests
 
@@ -316,7 +316,7 @@ Keep three decisions distinct:
 2. **Renderer:** how that material becomes continuous sound (granular playback, crossfaded layers, pitch-shifted sample, or another method).
 3. **Vehicle mapping:** which input changes which renderer control (speed, pedal, motor load, or regeneration).
 
-These parts can be isolated for controlled experiments, but real sound design is iterative: source, rendering, and mapping may need joint adjustment. The proposed project method is documented separately in [Source-first sound approach](../design/source_first_sound_approach.md).
+These parts can be isolated for controlled experiments, but real sound design is iterative: source, rendering, and mapping may need joint adjustment. The project uses this approach in its browser sound path; its goals and open questions are in [Source-first sound approach](../design/source_first_sound_approach.md).
 
 ### Evidence and limits
 
@@ -324,9 +324,11 @@ These parts can be isolated for controlled experiments, but real sound design is
 - Audi describes a synthetic e-tron GT sound built from 32 individual sounds and based on motor speed, accelerator position, vehicle speed, and other parameters. This supports a source-library-plus-mapping architecture; Audi does not identify the system as granular synthesis. ([Audi](https://www.audi.com/en/emotive-design-and-revolutionary-technologythe-audi-e-tron-gt-quattro-and-the-audi-rs-e-tron-gt-2021-13655/e-tron-sport-sound-13782))
 - BMW's public HypersonX material describes a designed, situation-responsive soundscape and a large sound-design exploration, but does not establish granular synthesis as its implementation. Treat the BMW clip used here as an authored source audition, not evidence of BMW's renderer. ([BMW Group](https://www.bmwgroup.com/en/news/allgemein/2025/hypersonx.html))
 - A 2025 SAE paper proposes granular sound generation for EV sci-fi sound, including adaptive principal-frequency grains and overlap-add; this is evidence of a research approach, not proof of OEM deployment. ([SAE 2025-01-0253](https://saemobilus.sae.org/papers/sound-granular-synthesis-method-sci-fi-sound-quality-electric-vehicles-2025-01-0253))
+- Siemens describes looping a complete sample for pitched playback, choosing different source positions in granular synthesis, and separate base/torque layers. This describes a sound-design tool, not a particular vehicle's method. Moved from the former design notes; not rechecked. ([Siemens](https://community.sw.siemens.com/articles/en_US/Knowledge/Introduction-to-Simcenter-Testlab-Sound-Designer))
+- A Harman patent describes pitch modification from a sample recorded at a particular RPM. A patent does not prove use in a vehicle. Moved from the former design notes; not rechecked. ([US20230139893A1](https://patents.google.com/patent/US20230139893A1/en))
 - Granular systems expose controls such as grain duration, density, playback position, pitch, envelope, and amplitude. These are renderer controls, not universally accepted automotive mappings. ([Audio Weaver granular synthesis guide](https://dochub.dspconcepts.com/latest/example-systems/SNDExamples/granular-synthesis-module/))
 
-The evidence does **not** establish low CPU use on target hardware, a suitable source library, an effective mapping, or preference-learning compatibility. The supplied BMW clip audition was removed after listening exposed pitch fluctuation and unrelated source dropouts. The separate organ preview is not mapped. Neither trial validates a source-first renderer.
+The evidence does **not** establish low CPU use on target hardware, a suitable source library, an effective mapping, or preference-learning compatibility. Using this approach in the app does not settle these questions.
 
 
 ## IONIQ 5 N Ignition reference and the engine stage (2026-11-11)
