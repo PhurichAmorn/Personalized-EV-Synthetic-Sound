@@ -11,6 +11,7 @@ import { playWelcome } from './welcomeSound'
 import { PersonalizeCloseButton } from './PersonalizeClose'
 import EvaluationPanel from './EvaluationPanel'
 import { SoundGraph } from './OverlayGraphs'
+import { heardBoth } from './listening'
 export type DiscoveryCandidate = { id: string; label: string; recipe: SourceRecipe | LiveRecipe; urls: string[]; traces: Partial<Record<GranularMode, string>> }
 export type SourceDiscoveryState = { active: boolean; busy: boolean; error: string; completed: number; maxComparisons?: number; pair: DiscoveryCandidate[]; heard: string[]; selected: string | null; finalists?: Array<DiscoveryCandidate & { strength: number; wins: number; games: number; score: number; ratingCount: number }>; stage?: 'discovery' | 'playoff' | 'done'; pairMode?: 'rating' | 'choice'; step?: number; totalSteps?: number; motionPairs?: number; playoffDone?: number; playoffTotal?: number; final: string | null; rating?: number | null; quarantined: number; checkpoint: boolean; policy?: string }
 // Row 1: Prefer A | Prefer B; row 2: Neither | Both good (the grid is two columns).
@@ -32,6 +33,8 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
   const [choice, setChoice] = useState<Answer | null>(null)
   const [showMore, setShowMore] = useState(false)  // shortlist #4-5
   const heard = useRef(new Set<string>())
+  // Sounds of this pair heard while driving. Answers need both. Kept when a sound is replayed or the session is paused; cleared for each new pair.
+  const [listened, setListened] = useState<ReadonlySet<string>>(new Set())
   // Highest speed (km/h) reached while each sound of the pair was playing; sent with every answer so the record shows whether the whole range was heard.
   const speedPeaks = useRef<Record<string, number>>({})
   // What is sounding now, for the label: a sound of this pair, or the pick from the last pair that keeps playing while the next pair builds.
@@ -77,7 +80,7 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
     const pair = discovery?.pair ?? [], key = revision ?? null
     void Promise.all(pair.map(c => isLiveRecipe(c.recipe) ? liveStems(c.recipe) : null)).catch(() => null).then(() => setPairReady(key))
   }, [revision])
-  useEffect(() => { speedPeaks.current = {} }, [revision])
+  useEffect(() => { speedPeaks.current = {}; setListened(new Set()) }, [revision])
   useEffect(() => {
     if (!audition || !playing || !discovery?.active) return
     const timer = window.setInterval(() => { const speed = Number(onContext().speedKmh) || 0; speedPeaks.current[audition] = Math.max(speedPeaks.current[audition] ?? 0, speed) }, 250)
@@ -89,7 +92,7 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
     const timer = window.setTimeout(() => {
       const context = onContext()
       if (context.candidateId !== audition || Number(context.volume) <= .001) return
-      heard.current.add(audition); void onCommand('sourceDiscoveryHeard', { id: audition, context })
+      heard.current.add(audition); setListened(ids => new Set(ids).add(audition)); void onCommand('sourceDiscoveryHeard', { id: audition, context })
     }, 1200)
     return () => window.clearTimeout(timer)
   }, [audition, readyAudition, playing, hidden, running, activity, mode, discovery?.active])
@@ -128,7 +131,7 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
   // Final round and parent-check pairs take a direct choice; other pairs use the 1-7 sliders (kept for both, see pairMode).
   // One click: an answer is saved at once and the next pair follows (no separate Next button, 2026-11-19).
   const submitChoice = async (choice: Answer) => {
-    if (!discovery || discovery.pair.length !== 2 || pending) return
+    if (!discovery || discovery.pair.length !== 2 || pending || !canAnswer) return
     setChoice(choice)
     // The pick keeps playing while the next pair is prepared, so the listener can keep driving it; Neither stops the sound.
     const pick = choice === 'A' ? discovery.pair[0] : choice === 'B' ? discovery.pair[1] : null
@@ -162,6 +165,7 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
     revision &&
     pairReady === revision
   )
+  const canAnswer = sessionReady && heardBoth(discovery?.pair ?? [], listened)
   const ready = discovery && !choosing && !discovery.busy && sessionReady && discovery.pair.length === 2 && discovery.pair.every(c => ratings[c.id] !== undefined) && !pending
   // Leaving the lab pauses the session: stop a candidate preview so it does not keep playing on the dashboard.
   useEffect(() => { if (hidden && (audition || nowPlaying)) { onStop(); setAudition(null); setNowPlaying(null) } }, [hidden])
@@ -192,7 +196,7 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
         {discovery.busy || pending ? <p className="mt-4 flex items-center gap-2 text-sm text-neutral-300" role="status"><span className="spinner" aria-hidden="true" />{t('Preparing the next pair…')}</p> : <>  {/* after an answer the next pair takes a moment (the first one builds the sound list): show it, not a frozen pair */}
         <div className="source-search-candidates" role="group" aria-label="Source A and B">
           {discovery.pair.map((candidate, index) => <div key={candidate.id} className="source-search-candidate">
-            <button type="button" className={'control source-search-listen' + (audition === candidate.id ? ' selected' : '')} disabled={!sessionReady} aria-pressed={audition === candidate.id} onClick={() => listen(candidate)}><strong>{motionStep ? t(motionName(candidate)) : t('Sound {x}', { x: index === 0 ? 'A' : 'B' })}</strong></button>
+            <button type="button" className={'control source-search-listen' + (audition === candidate.id ? ' selected' : '')} disabled={!sessionReady} aria-pressed={audition === candidate.id} onClick={() => listen(candidate)}><strong>{motionStep ? t(motionName(candidate)) : t('Sound {x}', { x: index === 0 ? 'A' : 'B' })}{listened.has(candidate.id) ? ' ✓' : ''}</strong></button>
             {!choosing && (() => {
               // One-line like/dislike slider, stored as 1-7. Unrated until touched: clicking or a key press on the neutral start position also counts.
               const value = ratings[candidate.id], set = (next: number) => setRatings(current => ({ ...current, [candidate.id]: next }))
@@ -206,7 +210,8 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
             })()}
           </div>)}
         </div>
-        {choosing ? <div className="source-search-preferences" role="group" aria-label={final ? 'Final round preference' : 'Preference'}>{(motionStep ? ANSWERS.slice(0, 2) : ANSWERS).map(([value, label]) => <button key={value} type="button" className={'control' + (choice === value ? ' selected' : '')} aria-pressed={choice === value} disabled={pending || !sessionReady} onClick={() => void submitChoice(value)}>{motionStep ? t('Prefer {x}', { x: t(motionName(discovery.pair[value === 'A' ? 0 : 1])) }) : t(label)}</button>)}</div>
+        {choosing && sessionReady && !canAnswer && <p className="mt-2 text-xs text-neutral-400" role="status">{t('Play both sounds while driving to unlock your answer. ✓ means heard.')}</p>}
+        {choosing ? <div className="source-search-preferences" role="group" aria-label={final ? 'Final round preference' : 'Preference'}>{(motionStep ? ANSWERS.slice(0, 2) : ANSWERS).map(([value, label]) => <button key={value} type="button" className={'control' + (choice === value ? ' selected' : '')} aria-pressed={choice === value} disabled={pending || !canAnswer} onClick={() => void submitChoice(value)}>{motionStep ? t('Prefer {x}', { x: t(motionName(discovery.pair[value === 'A' ? 0 : 1])) }) : t(label)}</button>)}</div>
         : <div className="source-search-preferences"><button type="button" className="control" disabled={!ready} onClick={() => void feedback()}>{t('Next')}</button></div>}
         </>}
         {discovery.error && <p role="alert" className="mt-3 text-sm text-red-300">{discovery.error} <button type="button" className="control" disabled={discovery.busy} onClick={() => void onCommand('sourceDiscoveryRetry')}>{t('Retry preparation')}</button></p>}

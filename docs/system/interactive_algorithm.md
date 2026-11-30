@@ -15,7 +15,9 @@ This guide covers the current search, **Best guess** (`experiment/best_guess.py`
 
 The app shows only two choices in the motion step. The backend also accepts Both good or Neither and keeps Rising in either case.
 
-**Listening:** the app tells listeners to accelerate from 0 to 140 km/h with each sound. Answer buttons become available when both sounds are ready and the car is running. **The app does not require listeners to play both sounds before answering.** It records each press of Play and the highest speed reached with each sound, so these can be checked later.
+**Listening:** listeners must hear both sounds before they can answer, including in the motion choice. A sound counts as heard after it plays for about 1.2 seconds while the car is responding to the driver (power or regeneration) and the app volume is not muted. Time while BeamNG is disconnected does not count. The app shows ✓ on each sound that has been heard. Replaying a sound or pausing the session keeps its ✓, and each new pair starts again. This rule is enforced in the app screen, not the backend, so simulated sessions can answer directly.
+
+**There is no required speed.** The app suggests accelerating from 0 to 140 km/h with each sound, but this is optional. It records each press of Play, when each sound is heard (`auditions`), and the highest speed reached with each sound. In older records, listeners may have answered without hearing both sounds.
 
 **Pausing or ending:** a paused session can be resumed only while the app stays open. **End** stops the session and keeps the answers so far, but there is no final sound, blind test or final rating. There is no option to finish early and still get a final sound.
 
