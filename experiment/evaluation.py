@@ -1,5 +1,5 @@
 """Blind evaluation after a session (agreed 2026-11-27, after Fukumoto 2026, IJAE-D-26-00011): the driver's first choice before any learning
-(baseline = pair-2 winner) and the session's final sound (model #1), shown as Sound A and Sound B. The driver switches between them freely
+(baseline = winner of the first pair after the motion choice; after Both good / Neither, one of the two at random) and the session's final sound (model #1), shown as Sound A and Sound B. The driver switches between them freely
 while driving (as in the session pairs) and rates each 1-7. Which sound is A is counterbalanced over participants. The ratings, the side
 assignment and how often each sound was played are written into the session record (evaluation.ratings, evaluation.sides, evaluation.plays)."""
 import json

@@ -76,7 +76,9 @@ Early choices vary more because the model knows little. Later choices usually na
 
 **Final sound:** after the last comparison, the app ranks the sounds heard with the chosen motion by predicted preference and selects the highest. Sounds that won or received Both good rank above all others. A sound that did neither can be selected only if every sound did neither. The app does not show the ranking before the blind test, because that could affect the ratings.
 
-**Baseline:** the winner of the first comparison after the motion choice. After Both good or Neither, it is whichever of the two sounds the model scores higher **when the record is saved**, so later answers can affect this choice. Following Neither, the baseline may be a sound the listener rejected.
+**Baseline:** the winner of the first comparison after the motion choice. After Both good or Neither, one of the two sounds is picked at random using the session's saved seed. **The baseline stays the same for the whole session**, and the random pick does not affect which pairs are played. The record's `baseline_by` value is `driver` or `random`. Following Neither, the baseline is a sound the listener rejected. Keep these sessions in the main analysis, then repeat it without them.
+
+Records without `baseline_by` use the older rule: after Both good or Neither, later answers could change the baseline. Do not combine these older records with new study data.
 
 **Test** (`experiment/evaluation.py`):
 
@@ -105,7 +107,7 @@ Records include:
 - **Vehicle:** the car selected in the app and any changes. BeamNG does not send the car's name, so this may not be the car driven; see [Supported car](../integrations/beamng_audio_integration.md#supported-car).
 - **Sounds and model:** sound recipes, learned feature weights and uncertainty, rankings, and sound-check status
 - **Answers:** pairs, choices, `roles`, listening details, highest speed for each sound played, and presses of Play
-- **Results:** final sound, final rating and comment; and the baseline, final sound, sides, ratings and presses of Play for the blind test
+- **Results:** final sound, final rating and comment; and the baseline, how it was chosen (`baseline_by`), final sound, sides, ratings and presses of Play for the blind test
 
 In each pair, use `roles` to identify the best guess. A sound's `origin` only describes its role when it first appeared. Some fields kept from older searches, such as `champion` and `playoff_history`, are empty in Best guess records.
 

@@ -23,6 +23,32 @@ class GuessBlocksTest(unittest.TestCase):
         self.assertLessEqual(d._sound(ev['final'])['pitch'], 1)  # the model learned the taste
         d.close()
 
+    def first_comparison(self, choice):
+        d = self.session(renderer=lambda r: None); self.addCleanup(d.close)
+        d.start(); d.feedback(choice='A'); d.feedback(choice=choice)  # motion choice, then the first comparison
+        return d, d.history[1]['pair']
+
+    def test_baseline_is_the_drivers_choice(self):
+        for choice, side in (('A', 0), ('B', 1)):
+            d, pair = self.first_comparison(choice)
+            self.assertEqual(d.baseline(), pair[side])
+            self.assertEqual(d.export()['evaluation']['baseline_by'], 'driver')
+
+    def test_later_answers_never_change_a_random_baseline(self):
+        for choice in ('good', 'neither'):
+            d, pair = self.first_comparison(choice); first = d.baseline(); answered = list(d.history)
+            for n, liked in ((10, 0), (11, 1)):  # many later answers for one sound, then for the other (different counts: the model is cached by count)
+                d.history = answered + [{'pair': pair, 'rating_source': 'choice', 'choice': 'AB'[liked], 'winner': pair[liked]}] * n
+                self.assertGreater(d._utility(pair[liked]), d._utility(pair[1 - liked]))  # the model now prefers this sound
+                self.assertEqual(d.baseline(), first, choice)
+            self.assertEqual(d.export()['evaluation']['baseline_by'], 'random')
+
+    def test_random_baseline_uses_the_saved_seed_and_can_be_either_sound(self):
+        d, pair = self.first_comparison('good'); picks = []
+        for d.seed in range(30):
+            picks.append(d.baseline()); self.assertEqual(d.baseline(), picks[-1])
+        self.assertEqual(set(picks), set(pair))
+
 
 if __name__ == '__main__':
     unittest.main()

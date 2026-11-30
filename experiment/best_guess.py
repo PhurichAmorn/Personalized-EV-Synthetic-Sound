@@ -6,8 +6,8 @@ exports the same record (checked against the old chain, 2026-11-30: same seeds a
 
 Pair 1: the same sound Rising vs Evolving (when no motion is given); the choice sets the motion. Every later pair: A = the model's best guess
 (highest posterior mean of a Bayesian Bradley-Terry model over block features, among every sound that passes the safe-area table), B = the
-sound one Thompson sample of the taste likes best, clearly different from A, never a pair already played. The pair-2 winner is the
-evaluation baseline; the model's #1 among the sounds heard is the final sound."""
+sound one Thompson sample of the taste likes best, clearly different from A, never a pair already played. The winner of the first pair after the motion choice is the
+evaluation baseline (Both good / Neither: one of the two at random, kept for the session); the model's #1 among the sounds heard is the final sound."""
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from datetime import datetime, timezone
@@ -190,21 +190,24 @@ class GuessBlocks:
         liked = {i for r in rows[self.motion_pairs:] for i in ([r['winner']] if r['winner'] else r['pair'] if r['choice'] == 'good' else [])}
         data['liked'] = [{'id': i, 'sound': self._sound(i), 'label': self.candidates[i]['label']} for i in liked]
         data['table'] = {'checked': bool(self.table), 'created': (self.table or {}).get('created')}
-        data['evaluation'] = {'baseline': self.baseline(), 'final': self.finalists[0] if self.finalists else None}
+        first = rows[self.motion_pairs:][:1]
+        data['evaluation'] = {'baseline': self.baseline(), 'baseline_by': ('driver' if first[0]['winner'] else 'random') if first else None, 'final': self.finalists[0] if self.finalists else None}
         data['note'] = ('Best guess vs might-be-better (2026-11-27). Pair 1 Rising vs Evolving on the Glass start (Both good or Neither keep Rising). '
             f'Then every pair: A = the best guess (highest posterior mean of a Bayesian Bradley-Terry model over {len(BLOCK_FEATURE_NAMES)} block features, '
             f'among all {len(self.space or ())} sounds that pass the safe-area table), B = the sound one Thompson sample of the taste '
             f'(half spread) likes best, clearly different from A (another top texture or pitch, or octave-band gap >= {GUESS_MIN_GAP}), never a pair already played. '
             'No starts, no champion, no phases. Both good / Neither: equal, and both beat / lose to a neutral sound. Podium: heard sounds by posterior mean, '
-            'a sound that never won left out, clearly different, at most 2 per top texture. evaluation: baseline = pair-2 winner, final = podium #1. '
+            'a sound that never won left out, clearly different, at most 2 per top texture. evaluation: baseline = winner of the first pair after the motion choice (baseline_by driver), or after Both good / Neither one of the two at random from the seed (baseline_by random); final = podium #1. '
             'Each answered pair row has roles (id -> guess / explore) for that pair; a candidate\'s origin is only the role of its first pair.')
         return data
 
     def baseline(self):
-        """The driver's first choice before any learning: the winner of the first pair after the motion pair (Both good / Neither: the model's higher)."""
+        """The starting sound, before any learning: the winner of the first pair after the motion pair. Both good / Neither: one of the two at
+        random, from the saved seed, so later answers cannot change it (until 2026-11-30 it was the model's higher at each save). Its own
+        generator, so the session's pairs stay the same."""
         rows = self._choices()[self.motion_pairs:]
         if not rows: return None
-        r = rows[0]; return r['winner'] or max(r['pair'], key=self._utility)
+        r = rows[0]; return r['winner'] or random.Random(f'baseline-{self.seed}').choice(r['pair'])
 
     # ---- pairs
     def _after_pair(self):
