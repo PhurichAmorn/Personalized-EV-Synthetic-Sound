@@ -2,7 +2,6 @@
 from pathlib import Path
 import hashlib,json,os,shutil,subprocess,sys,threading,time
 import numpy as np
-from scipy.io.wavfile import read,write
 
 PROJECT=Path(__file__).resolve().parents[1]
 CACHE=PROJECT/'desktop/public/audio/source-search-cache'
@@ -68,6 +67,7 @@ class SourceRenderer:
                         checks.append({'mode':mode,'stage':clip['scene']+'-before-preview-normalization','decision':clip['pre_normalization_check']['decision'],'findings':clip['pre_normalization_check']['findings']})
                     if clip.get('source_loop_check'):checks.append({'mode':mode,'stage':'loop','decision':clip['source_loop_check']['decision'],'findings':clip['source_loop_check']['findings']})
                 if any(c['decision']!='pass' for c in checks):raise ValueError('Candidate needs signal review: '+','.join(sorted({f['code'] for c in checks for f in c['findings']})))
+                from scipy.io.wavfile import read,write  # lazy: scipy.io costs ~0.2 s at startup
                 sr,audio=read(target/f'candidate_{mode}.wav')
                 filename=f'{mode}.wav';write(directory/filename,sr,np.round(np.clip(audio,-1,1)*32767).astype(np.int16))
                 traces[mode]=f'/audio/source-search-cache/{key}/{filename}'
