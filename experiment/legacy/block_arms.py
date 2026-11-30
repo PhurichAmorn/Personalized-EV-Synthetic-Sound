@@ -1,5 +1,5 @@
 """Legacy (moved 2026-11-30; benchmark only). Experimental pair-selection variants of the building-block session (2026-11-23), for listener tests in the app and for the simulated benchmark
-(tools/benchmark_blocks.py, docs/research/benchmark_blocks_plan.md). All four are BlockDiscovery with one change: how pairs 5-13 are chosen. Starts,
+(tools/benchmark_blocks.py, docs/research/benchmarks/archive/building_blocks/benchmark_blocks_plan.md). All four are BlockDiscovery with one change: how pairs 5-13 are chosen. Starts,
 playoff, replay, fine-tune pairs, the Bradley-Terry shortlist and the export are the same code, so a session differs from "Building blocks" only there.
   random : champion vs challenger, challengers in random order (the control: the tournament with no model)
   robust : champion vs challenger, champion = Bradley-Terry best of everything heard (not the last winner)
@@ -133,7 +133,7 @@ from experiment.best_guess import GuessBlocks  # noqa: E402  (the app session, s
 class EUBOBlocks(GuessBlocks):
     """Not offered in the app (2026-11-28): in the experimenter's two test drives it settled on one top texture within 1-7 pairs (bell in
     14 of pairs 3-16), where Best guess tried five textures first; kept for the benchmark arm 'geubo'.
-    EUBO (Lin et al. 2022), adopted for testing 2026-11-28 after the pair-choice benchmark (docs/research/benchmark_guess_results.md: top-10%
+    EUBO (Lin et al. 2022), adopted for testing 2026-11-28 after the pair-choice benchmark (docs/research/benchmarks/best_guess/benchmark_guess_results.md: top-10%
     .77 vs Best guess .69 at 17 pairs, no-bias listener). Same session, model, sounds, final and evaluation as Best guess; only the pair differs:
     the pair whose better sound is best on average over posterior draws of the taste, E[max(u(A), u(B))]. A = the one with the higher mean."""
     policy = 'source-blocks-eubo-v1'

@@ -108,7 +108,7 @@ class GuessBoth(Guess):  # trial 2026-11-27: the curve AND one category per leve
 
 
 # ---- Pair-choice arms on the Best guess shell (2026-11-27): same model (Bayesian Bradley-Terry over block features), same 15,614 sounds,
-# same shared rules (clearly different, no pair twice); only _pick differs. Names in the report: docs/research/benchmark_guess_results.md ----
+# same shared rules (clearly different, no pair twice); only _pick differs. Names in the report: docs/research/benchmarks/best_guess/benchmark_guess_results.md ----
 class Shell(Guess):
     def _build_space(self): self.space, self.X, self.ids = _G['truth'], _G['X'], _G['ids']  # built once per process (truth())
     def _diff(self, a):
@@ -361,7 +361,7 @@ MIN_DIFF = .05  # plan section 5: better = CI above 0 and a difference of at lea
 
 
 def report(rows, noise, boots=2000):
-    """The plan's contrast tables (docs/research/benchmark_blocks_plan.md section 4-5): paired by (profile, seed), profile-level bootstrap 95% CI."""
+    """The plan's contrast tables (docs/research/benchmarks/archive/building_blocks/benchmark_blocks_plan.md section 4-5): paired by (profile, seed), profile-level bootstrap 95% CI."""
     import collections
     rng = np.random.default_rng(0); cell = collections.defaultdict(dict)
     for r in rows:

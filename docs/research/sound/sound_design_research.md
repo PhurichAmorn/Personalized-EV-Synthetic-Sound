@@ -316,7 +316,7 @@ Keep three decisions distinct:
 2. **Renderer:** how that material becomes continuous sound (granular playback, crossfaded layers, pitch-shifted sample, or another method).
 3. **Vehicle mapping:** which input changes which renderer control (speed, pedal, motor load, or regeneration).
 
-These parts can be isolated for controlled experiments, but real sound design is iterative: source, rendering, and mapping may need joint adjustment. The project uses this approach in its browser sound path; its goals and open questions are in [Source-first sound approach](../design/source_first_sound_approach.md).
+These parts can be isolated for controlled experiments, but real sound design is iterative: source, rendering, and mapping may need joint adjustment. The project uses this approach in its browser sound path; its goals and open questions are in [Source-first sound approach](../../design/source_first_sound_approach.md).
 
 ### Evidence and limits
 

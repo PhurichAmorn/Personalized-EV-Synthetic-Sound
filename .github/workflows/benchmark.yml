@@ -1,4 +1,4 @@
-# Block-session benchmark (tools/benchmark_blocks.py, docs/research/benchmark_blocks_plan.md), run by hand: Actions > Benchmark > Run workflow.
+# Block-session benchmark (tools/benchmark_blocks.py, docs/research/benchmarks/archive/building_blocks/benchmark_blocks_plan.md), run by hand: Actions > Benchmark > Run workflow.
 # One matrix job per chunk (one oracle x one block of seeds), so every job stays far below the 6 h job limit and the chunks run in parallel.
 # A last job merges the chunk CSVs and runs the report. Defaults reproduce the full primary design (5 oracles x 40 profiles x 25 seeds x 8 arms x 3 budgets).
 # First run: leave "first chunk only" on to time one chunk before spending the whole run's minutes.

@@ -31,8 +31,9 @@ Start from the layer the task touches. Open these only when the task needs them:
 - [Interactive algorithm](docs/system/interactive_algorithm.md): search goal, listener feedback, and current comparison policy.
 - [Sound behavior](docs/system/sound_behavior.md): native procedural oscillator method (baseline themes) and the browser source path.
 - [Source-first sound approach](docs/design/source_first_sound_approach.md): the second method; Personalize sessions and the Rising / Evolving buttons play it in the browser.
-- [Research notes](docs/research/sound_design_research.md) and [interactive search research](docs/research/interactive_search_research.md): evidence and limits behind design choices.
-- [Best guess results](docs/research/benchmark_guess_results.md): the current session against Building blocks on simulated listeners (`tools/benchmark_blocks.py`; GitHub Actions workflow `benchmark.yml`). The older [block-session benchmark](docs/research/benchmark_blocks_results.md) is out of date.
+- [Research guide](docs/research/README.md): topic, status and main takeaway of each research document.
+- [Research notes](docs/research/sound/sound_design_research.md) and [interactive search research](docs/research/preference/interactive_search_research.md): evidence and limits behind design choices.
+- [Best guess results](docs/research/benchmarks/best_guess/benchmark_guess_results.md): the current session against Building blocks on simulated listeners (`tools/benchmark_blocks.py`; GitHub Actions workflow `benchmark.yml`). The older [block-session benchmark](docs/research/benchmarks/archive/building_blocks/benchmark_blocks_results.md) is out of date.
 - [BeamNG integration](docs/integrations/beamng_audio_integration.md): telemetry mod, UDP receiver, and always-on-top overlay are implemented. Sound plays through the desktop app, not through BeamNG. Use only the eSBR300 for study sessions.
 
 ## How to use documentation

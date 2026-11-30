@@ -17,7 +17,7 @@ Create an original, clean and distinctive EV cabin sound that stays pleasant dur
 - Make acceleration and regeneration distinguishable without overwhelming the continuous sound.
 - Keep road, wind, rain, speech and recording noise out of the sound material.
 
-These are project listening goals, not OEM settings or universal comfort limits. OEM sounds may guide the general character and vehicle response. Do not present the result as an OEM reproduction or exact calibration. See [Sound design research](../research/sound_design_research.md) for evidence and limits.
+These are project listening goals, not OEM settings or universal comfort limits. OEM sounds may guide the general character and vehicle response. Do not present the result as an OEM reproduction or exact calibration. See [Sound design research](../research/sound/sound_design_research.md) for evidence and limits.
 
 ## Current design choices
 

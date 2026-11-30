@@ -9,18 +9,12 @@ These documents help developers, researchers, and AI agents understand the proje
 | [Project architecture](system/project_architecture.md) | Repository ownership, runtime flow, and boundaries between UI, backend, physics, search, and audio | Locating a feature or changing data flow/layer ownership |
 | [Vehicle physics](system/vehicle_physics.md) | Intended vehicle and pedal behavior, limits, and calibration caveats | Changing acceleration, coasting, braking, or regeneration |
 | [Interactive algorithm](system/interactive_algorithm.md) | Search purpose, listener feedback, candidate schedule, persistence, and current version | Changing comparisons, algorithms, candidate generation, or session records |
-| [Source-search benchmark](system/source_search_benchmark.md) | Simulated-listener benchmark for the older source-discovery approaches (pools and searches); out of date | Comparing the older approaches; for the current session see Best guess results below |
 | [Sound behavior](system/sound_behavior.md) | Native procedural C++ method (the baseline themes) and the browser source path | Changing either sound path or the rule for which one plays |
 | [Source-first sound approach](design/source_first_sound_approach.md) | Goals, current design choices, evaluation principles and open questions for the browser sound path | Planning or evaluating changes to the sound used by Personalize sound and Rising / Evolving |
 
 ## Research and integration references
 
-- [Sound design research](research/sound_design_research.md): findings from acoustics/music studies, OEM references, and the supplied audio analyses. Each finding states its source and limits.
-- [Best guess results](research/benchmark_guess_results.md): the current session (Best guess) against Building blocks on simulated listeners, and the model features tried. Synthetic profiles only; smaller than the pre-registered run.
-- [Block-session benchmark](research/benchmark_blocks_plan.md) and [results](research/benchmark_blocks_results.md) (out of date): eight pair-selection methods for the previous Building blocks session.
-- [Interactive preference research](research/interactive_search_research.md): IEC, pairwise GP/PBO, and music-preference evidence; distinguishes research results from project proposals.
-- [Personalization approaches](research/personalization_approaches.md): literature review of alternatives to rating-based IEC, granular and AI source generation, OEM EV sound practice, and comfort guards; [supporting notes](research/personalization_approaches_notes/). Some sources were seen only as abstracts or snippets; the notes flag them.
-- [GS personalization baseline](research/gs_personalization_baseline.md): perceptual control groups, granular qualification, parameter sensitivity and recorded-string/hall baseline comparison; audition implemented, parameter search still proposed.
+- [Research guide](research/README.md): start here for sound and preference research, the literature review, and current and archived benchmarks. Lists the status and main takeaway of each document.
 - [BeamNG integration](integrations/beamng_audio_integration.md): how BeamNG vehicle data reaches the overlay and desktop sound, how it is used, the supported car and current limits. Includes a link to the setup tutorial.
 
 The repository [README](../README.md) covers setup and technology stack. Tauri is the current desktop UI; no migration-status document is maintained.

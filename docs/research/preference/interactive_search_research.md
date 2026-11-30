@@ -100,7 +100,7 @@ Build each candidate from a **style signature**: a sound structure plus a small 
 
 The style signature is not a fixed preset. It is a coherent combination proposed from the listener's comparison history and a compatibility table. Randomness may select among valid combinations, but cannot bypass bounds, layer compatibility, headroom checks, or sound-quality screening. Use broad, clearly audible contrasts during discovery; do not present numeric low/high labels to listeners.
 
-Mode-level physical and audio guardrails apply across candidates. Recipe-specific group support still matters: Sport ICE currently has effective order-register and response controls, but no independent tone/regen controls in its current profile. Do not expose inactive controls as if they changed the sound. Existing physical windows in [sound design research notes](sound_design_research.md) remain provisional until in-app listening review.
+Mode-level physical and audio guardrails apply across candidates. Recipe-specific group support still matters: Sport ICE currently has effective order-register and response controls, but no independent tone/regen controls in its current profile. Do not expose inactive controls as if they changed the sound. Existing physical windows in [sound design research notes](../sound/sound_design_research.md) remain provisional until in-app listening review.
 
 ### Search stages
 
@@ -144,7 +144,7 @@ This follows listening-study practice that combines open descriptions, semantic 
 
 ### Guardrails and qualification
 
-Guardrails screen candidates for clipping, excessive tonal prominence, unstable/distracting modulation, masking of vehicle-state cues, and invalid linked combinations. They define the feasible search space, not a universal comfort or safety guarantee. Do not set a single maximum-frequency rule from unrelated listening studies. Use spectral balance, tonal prominence, level matching, and human listening review together; see [sound design research notes](sound_design_research.md).
+Guardrails screen candidates for clipping, excessive tonal prominence, unstable/distracting modulation, masking of vehicle-state cues, and invalid linked combinations. They define the feasible search space, not a universal comfort or safety guarantee. Do not set a single maximum-frequency rule from unrelated listening studies. Use spectral balance, tonal prominence, level matching, and human listening review together; see [sound design research notes](../sound/sound_design_research.md).
 
 Qualify candidate families over the same startup, steady-speed, acceleration, lift-off, and regeneration scenarios. Match practical loudness where possible, inspect rendered output, and audition in the app before admitting a family or blend to participant sessions. Keep listener playback level under their control.
 
@@ -154,11 +154,11 @@ The current probe mapping opens with four comparisons, tunes linked groups again
 
 ### Related research and evidence
 
-See [method evidence above](#evidence-from-music-and-sound-studies) for method evidence, the limits of 15–20 as a literature claim, and comparing interaction packages versus isolated algorithms. See [sound design research notes](sound_design_research.md) for EV sound-quality dimensions, tone-perception findings, preference and character elicitation methods, loudness/tonality screening, and limits of published frequency results as universal thresholds. Literature informs guardrails and candidate hypotheses; it does not decide which character a participant should prefer.
+See [method evidence above](#evidence-from-music-and-sound-studies) for method evidence, the limits of 15–20 as a literature claim, and comparing interaction packages versus isolated algorithms. See [sound design research notes](../sound/sound_design_research.md) for EV sound-quality dimensions, tone-perception findings, preference and character elicitation methods, loudness/tonality screening, and limits of published frequency results as universal thresholds. Literature informs guardrails and candidate hypotheses; it does not decide which character a participant should prefer.
 
 ## Implementation-plan summary
 
-The retired task checklist proposed six pieces of future work: define style signatures and compatible linked groups; add a controlled electric/order-synthesis blend before offering Sport hybrids; keep multiple character branches available during exploration; compose only compatible traits; make fine refinement listener-triggered; and expose stage, changed groups, candidate ancestry, and query reason in the trace. These remain design proposals. Current app behavior is documented separately in [Interactive search](../system/interactive_algorithm.md).
+The retired task checklist proposed six pieces of future work: define style signatures and compatible linked groups; add a controlled electric/order-synthesis blend before offering Sport hybrids; keep multiple character branches available during exploration; compose only compatible traits; make fine refinement listener-triggered; and expose stage, changed groups, candidate ancestry, and query reason in the trace. These remain design proposals. Current app behavior is documented separately in [Interactive search](../../system/interactive_algorithm.md).
 
 ## Final ranking by pairwise comparison
 

@@ -14,7 +14,7 @@ This guide shows where project responsibilities live and how the desktop, vehicl
 | `simulation/` | Vehicle and powertrain state updates from pedal inputs and elapsed time | [Vehicle physics](vehicle_physics.md) |
 | `audio/` | Native C++ sound engine, synthesis, presets, validation, PortAudio output, and Python binding | [Sound behavior](sound_behavior.md) |
 | `experiment/` | The search session (Best guess, `experiment/best_guess.py`; every older search, including the native-profile one, lives in `experiment/legacy/` for the benchmarks), candidate profiles, local session persistence. Source-discovery sessions autosave to untracked `experiment_data/source_history/` and appear in the Sound trace page; trace previews are re-rendered on demand and discarded when the page closes | [Interactive algorithm](interactive_algorithm.md) |
-| `tools/` | Offline audio analysis and rendering utilities; not part of normal runtime | [Sound design research](../research/sound_design_research.md) |
+| `tools/` | Offline audio analysis and rendering utilities; not part of normal runtime | [Sound design research](../research/sound/sound_design_research.md) |
 | `tests/` | Automated checks for backend, simulation, audio, and UI-facing bridge behavior | Relevant source module |
 | `docs/` | Durable behavior/design guidance, research findings, and the BeamNG integration guide | [Documentation guide](../README.md) |
 | `experiment_data/` | Local participant and search records; gitignored | Never overwrite or publish as source material |

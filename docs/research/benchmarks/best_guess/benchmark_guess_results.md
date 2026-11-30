@@ -1,7 +1,7 @@
 # Best guess session: simulated-listener results
 
 Run 2026-11-27 on the lab Mac with `tools/benchmark_blocks.py` (arms `current` = Building blocks, `guess` = Best guess,
-`experiment/best_guess.py` `GuessBlocks`). This replaces the [Building blocks benchmark](benchmark_blocks_results.md) as the current result:
+`experiment/best_guess.py` `GuessBlocks`). This replaces the [Building blocks benchmark](../archive/building_blocks/benchmark_blocks_results.md) as the current result:
 that one compared pair-selection methods inside the old Building blocks session, which is no longer the standard session.
 
 **Synthetic listeners only.** The results show how the searches behave under the benchmark's assumptions (five oracle families of hidden
