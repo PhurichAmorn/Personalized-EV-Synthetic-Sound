@@ -1,7 +1,7 @@
 import importlib.util, sys, unittest
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parents[1] / 'tools' / 'sound_map'
+HERE = Path(__file__).resolve().parents[2] / 'tools' / 'sound_map'
 
 
 @unittest.skipUnless(importlib.util.find_spec('mosqito'), 'sound-map tools need mosqito (.venv-soundmap)')
