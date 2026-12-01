@@ -23,7 +23,7 @@ jobs:
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - name: System libraries (PortAudio for audio output, Qt runtime)
-        run: sudo apt-get update && sudo apt-get install -y libportaudio2 libegl1 libgl1 libxkbcommon0
+        run: sudo apt-get update && sudo apt-get install -y libportaudio2 libegl1 libgl1 libxkbcommon0 libva-drm2
       - name: Python dependencies
         run: pip install -r requirements.txt
       - name: Build native audio module
