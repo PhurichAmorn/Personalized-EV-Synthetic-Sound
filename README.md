@@ -2,7 +2,7 @@
 
 EV Sound Lab is a desktop research prototype for personalizing procedural electric-vehicle sounds through interactive preference learning. Users compare sound pairs and provide preferences to guide the search. The current search (Best guess) fits a Bayesian Bradley-Terry model to the answers and plays its best guess against a Thompson-sampled challenger; other pair-choice methods and the paper's interactive genetic algorithm were compared against it on simulated listeners (see docs/research/benchmarks/best_guess/benchmark_guess_results.md). A simplified vehicle simulator is included as an optional interaction context.
 
-**Research group:** Makoto Fukumoto Lab, FIT
+**Research Lab:** Makoto Fukumoto Lab, FIT
 
 ## Getting started
 

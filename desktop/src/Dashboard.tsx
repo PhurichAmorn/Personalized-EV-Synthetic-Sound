@@ -137,8 +137,12 @@ export default function Dashboard({ state, error, onCommand, onPersonalize, onTr
     }} />
     <div className={'dashboard-main'}>
       {/* Header and cluster unmount while Sound Lab is open, so backend state updates do not re-render hidden gauges. */}
+      {soundLabOpen && <header className="dashboard-header">
+        <button className="header-sidebar" title={t('Toggle sidebar')} aria-label={t('Toggle sidebar')} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}><img src="/icons/panel-left.svg" alt="" /></button>
+        <Brand sub="DRIVE SIMULATOR" />
+      </header>}
       {!soundLabOpen && <header className="dashboard-header">
-        <button className="header-sidebar" title={t('Toggle sidebar')} aria-label={t('Toggle sidebar')} onClick={() => setExpanded(!expanded)}><img src="/icons/panel-left.svg" alt="" /></button>
+        <button className="header-sidebar" title={t('Toggle sidebar')} aria-label={t('Toggle sidebar')} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}><img src="/icons/panel-left.svg" alt="" /></button>
         <Brand sub="DRIVE SIMULATOR" />
         <div className="header-spacer" />
         <span className="sound-caption">{state.sourceAudition ? t('GRANULAR') : t('SOUND')}</span>
