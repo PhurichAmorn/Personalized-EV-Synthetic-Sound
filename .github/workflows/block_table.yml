@@ -52,6 +52,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24  # reads desktop/src/simulatedDrive.ts directly (type stripping)
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Install desktop packages (esbuild for the tools' drive script)
+        working-directory: desktop
+        run: npm ci
       - name: Install
         run: pip install pybind11 setuptools -r tools/sound_map/requirements.txt
       - name: Build the C++ sound engine
