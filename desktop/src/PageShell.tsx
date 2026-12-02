@@ -16,7 +16,7 @@ export default function PageShell({ active, title, onNavigate, children }: { act
     <NavRail active={active} expanded={expanded} onSelect={onNavigate} />
     <div className="dashboard-main">
       <header className="dashboard-header">
-        <button className="header-sidebar" title={t('Toggle sidebar')} aria-label={t('Toggle sidebar')} onClick={() => setExpanded(!expanded)}><img src="/icons/panel-left.svg" alt="" /></button>
+        <button className="header-sidebar" title={t('Toggle sidebar')} aria-label={t('Toggle sidebar')} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}><img src="/icons/panel-left.svg" alt="" /></button>
         <Brand sub={title} />
         <div className="header-spacer" />
         <span className="sound-caption">{t('RESEARCH RECORDS')}</span>
