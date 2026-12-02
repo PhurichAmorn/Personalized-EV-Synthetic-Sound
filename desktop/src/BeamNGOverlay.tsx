@@ -1,3 +1,4 @@
+import type { Scope } from './labEngine'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { InputGraph, LoadGraph, SoundGraph, VerticalBars } from './OverlayGraphs'
 import type { State } from './App'
@@ -10,7 +11,7 @@ type Props = {
   onPersonalize: () => void
   onClose: () => void  // asks first (App shows the confirm), then closes
   onStartStop: () => void
-  analyser: () => AnalyserNode | null
+  analyser: () => Scope | null
   granular: boolean
   granularMode: 'steady' | 'rise' | 'evolving'
   onGranular: () => void

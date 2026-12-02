@@ -55,6 +55,8 @@ class NativeAudio:
         self.builder = ThreadPoolExecutor(1, thread_name_prefix='voice')  # the C++ build releases the GIL: the app keeps running
         self.player = None
         self.timer = None
+        self.last = None  # (voice, settings, volume, drive, loop) of the playing sound, to resume it on a new output device
+        self.spectrum = None  # smoothed magnitudes for the graphs, as a Web Audio AnalyserNode keeps them
 
     def _build(self, voice):
         """Future of the voice's loops, started now unless already built or building."""
@@ -90,7 +92,10 @@ class NativeAudio:
             return self._play(payload)
         if name == 'nativeStop':
             if self.player is not None: self.player.stop()
+            self.last = None
             return {}
+        if name == 'nativeScope':
+            return self._scope()
         raise ValueError('Unknown native audio command')
 
     @staticmethod
@@ -101,23 +106,56 @@ class NativeAudio:
 
     def _play(self, payload):
         settings, volume = _settings(payload), _volume(payload)
-        stems = self._stems(payload.get('voice'))
+        voice = payload.get('voice')
+        # A fixed drive (Sound Lab's sweep) when the page sends one; else the live vehicle state from pump().
+        drive = None if payload.get('drive') is None else self._drive(payload.get('drive'))
+        self._start(voice, settings, volume, drive, payload.get('loop') is True)
+        return {'sampleRate': self.player.sample_rate}
+
+    def _start(self, voice, settings, volume, drive, loop):
+        stems = self._stems(voice)
         if self.player is None:
             self.player = LivePlayer()
         self.pump()  # the sound's first step uses the current vehicle state
         try:
-            # A fixed drive (Sound Lab's sweep) when the page sends one; else the live vehicle state from pump().
-            drive = None if payload.get('drive') is None else self._drive(payload.get('drive'))
-            self.player.play(stems, settings, volume, drive=drive, loop=payload.get('loop') is True)
+            self.player.play(stems, settings, volume, drive=drive, loop=loop)
         except RuntimeError as exc:
             raise ValueError(f'C++ audio output failed: {exc}') from exc
+        self.last = (voice, settings, volume, drive, loop)
         if self.timer is None:
             from PySide6.QtCore import QTimer
             self.timer = QTimer()
             self.timer.setInterval(20)  # the player steps every 50 ms of audio time with the latest state
             self.timer.timeout.connect(self.pump)
         self.timer.start()
-        return {'sampleRate': self.player.sample_rate}
+
+    def release(self):
+        """Before the system output is refreshed (backend/audio_output_monitor.py): close the stream. True if a sound was playing."""
+        if self.player is None:
+            return False
+        playing = self.last is not None
+        self.player.close()
+        return playing
+
+    def resume(self, playing):
+        """After the refresh: play the same sound again on the new default output (its sample rate may differ)."""
+        if playing and self.last is not None:
+            self._start(*self.last)
+
+    def down(self):
+        """A sound should be playing but its output stream stopped (the device went away)."""
+        return self.last is not None and self.player is not None and not self.player.active
+
+    def _scope(self):
+        """Waveform (last 2048 samples) and spectrum (4096-point, Blackman window, smoothed 0.8, dB per bin) of what is playing,
+        computed as the browser's AnalyserNode did for the graphs."""
+        if self.player is None or self.last is None:
+            return {}
+        x = np.asarray(self.player.scope(), float)
+        magnitude = np.abs(np.fft.rfft(x * np.blackman(len(x))))[:len(x) // 2] / len(x)
+        self.spectrum = magnitude if self.spectrum is None else .8 * self.spectrum + .2 * magnitude
+        db = 20 * np.log10(np.maximum(self.spectrum, 1e-7))
+        return {'rate': self.player.sample_rate, 'wave': np.round(x[-2048:], 4).tolist(), 'db': np.round(db, 1).tolist()}
 
     def pump(self):
         """Latest vehicle state to the player (the same values the page's liveDrivingInput reads from the snapshot)."""

@@ -5,7 +5,7 @@ import SourceSearch from './SourceSearch'
 import type { GranularMode } from './granularPlayer'
 import { liveDrivingInput } from './drivingSoundMapping'
 import { canHearDrive } from './listening'
-import { LabPlayer } from './labEngine'
+import { LabPlayer, type Scope } from './labEngine'
 import { isLiveRecipe, liveSound, type LiveRecipe } from './levels'
 import { nativeVoice, prepareVoices } from './nativeAudio'
 import { simulatedDrive } from './simulatedDrive'
@@ -13,7 +13,7 @@ import type { DiscoveryCandidate } from './SourceSearch'
 // Sound Lab page loads on first open: the BeamNG overlay and a plain drive never download it.
 const SoundLab = lazy(() => import('./SoundLab'))
 /** What the dashboard and the BeamNG overlay control: the car's sound (the driver's own sound, else the standard sound). */
-export type SourceHandle = { start: (refresh?: boolean, mode?: GranularMode) => void; stop: () => void; analyser: () => AnalyserNode | null }
+export type SourceHandle = { start: (refresh?: boolean, mode?: GranularMode) => void; stop: () => void; analyser: () => Scope | null }
 
 export default function SoundEditor({ active, state, onCommand, embedded = false, ref, granularMode, onModeChange, onSourceSelected, onAudioError, personalizeOpen = false, gsSelected }: { gsSelected: boolean; onAudioError?: (message: string) => void; personalizeOpen?: boolean; onSourceSelected?: () => void; granularMode: GranularMode; onModeChange: (mode: GranularMode) => void; ref?: Ref<SourceHandle>; embedded?: boolean; active: boolean; state: State; onCommand: (name: string, payload?: Record<string, unknown>) => Promise<unknown> | void }) {
   const [discoveryContainer] = useState(() => document.createElement('div'))

@@ -474,12 +474,31 @@ public:
         drop.swap(finished_);
     }
     bool playing() { std::lock_guard<std::mutex> lock(mutex_); return !!current_; }
+    bool active() const { return output_.opened() && output_.active(); }
+    // The output device changed: close the stream (so PortAudio can refresh its devices) and drop the sounds, which were built
+    // for the old device's sample rate. play() opens the new default device.
+    void close() {
+        output_.stop();
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (current_) finished_.push_back(std::move(current_));
+        for (auto& rig : fading_) finished_.push_back(std::move(rig));
+        fading_.clear();
+        pending_ = kBlock;
+    }
+    // The last kScope samples played (mono), oldest first: the page's waveform and spectrum graphs.
+    std::vector<float> scope() {
+        std::lock_guard<std::mutex> lock(mutex_);
+        std::vector<float> out(kScope);
+        for (std::size_t i = 0; i < kScope; i++) out[i] = scope_[(scope_index_ + i) % kScope];
+        return out;
+    }
     double sample_rate() const { return fs_; }
     void fill(float* out, unsigned long frames, int channels) {
         std::lock_guard<std::mutex> lock(mutex_);
         for (unsigned long f = 0; f < frames; f++) {
             if (pending_ == kBlock) { render_block(); pending_ = 0; }
             const float l = static_cast<float>(left_[pending_]), r = static_cast<float>(right_[pending_]);
+            scope_[scope_index_] = .5f * (l + r); scope_index_ = (scope_index_ + 1) % kScope;
             if (channels == 1) out[f] = .5f * (l + r);
             else { out[f * channels] = l; out[f * channels + 1] = r; for (int c = 2; c < channels; c++) out[f * channels + c] = 0; }
             pending_++;
@@ -505,6 +524,9 @@ private:
     std::vector<std::unique_ptr<Rig>> fading_, finished_;
     std::array<double, kBlock> left_{}, right_{};
     int pending_ = kBlock;
+    static constexpr std::size_t kScope = 4096;
+    std::array<float, kScope> scope_{};
+    std::size_t scope_index_ = 0;
 };
 
 double number(const py::dict& d, const char* key, double fallback) {
@@ -619,6 +641,9 @@ void bind_stem_player(py::module_& m) {
             p.set_input(in);
         })
         .def_property_readonly("playing", &LivePlayer::playing)
+        .def_property_readonly("active", &LivePlayer::active)
+        .def("close", &LivePlayer::close, py::call_guard<py::gil_scoped_release>())
+        .def("scope", [](LivePlayer& p) { const auto s = p.scope(); return py::array_t<float>(s.size(), s.data()); })
         .def_property_readonly("sample_rate", &LivePlayer::sample_rate)
         // Tests: the samples the audio callback would write, without opening a device.
         .def("_use_rate", &LivePlayer::use_rate)

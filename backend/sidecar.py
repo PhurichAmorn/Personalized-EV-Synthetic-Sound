@@ -53,6 +53,7 @@ class Sidecar:
         self.gamepad.stateChanged.connect(self.controller.setGamepadState)
         self.gamepad.navigation.connect(lambda action: self.send({'event': 'navigate', 'data': action}))
         self.audio_monitor = AudioOutputMonitor(self.controller, app)
+        self.audio_monitor.native = self.bridge.native_audio
         self.buffer = bytearray()
         self.last_publish = self.last_check = 0.0
         self.last_message = None

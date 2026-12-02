@@ -9,6 +9,7 @@ class AudioOutputMonitor(QObject):
     def __init__(self, controller, parent=None):
         super().__init__(parent)
         self.controller = controller
+        self.native = None  # backend/native_audio.NativeAudio, set by the sidecar: the C++ sound player
         self.devices = QMediaDevices(self)
         self.signature = self.output_signature()
         self.attempts = 0
@@ -49,11 +50,13 @@ class AudioOutputMonitor(QObject):
             self.signature = signature
             self.schedule()
         c = self.controller
-        if c.running or c.soundSweepActive:
+        native = getattr(self, 'native', None)
+        if c.running or c.soundSweepActive or (native and native.last):
             try:
-                failed = c.audio.stream is None or not c.audio.stream.active
+                failed = (c.running or c.soundSweepActive) and (c.audio.stream is None or not c.audio.stream.active)
             except Exception:
                 failed = True
+            failed = failed or bool(native and native.down())
             if failed and not self.reopen.isActive() and self.attempts < 3:
                 self.reopen.start()
             elif not failed:
@@ -68,7 +71,11 @@ class AudioOutputMonitor(QObject):
                 c.audio.stop()
             except Exception:
                 pass  # A removed device can reject stop/close; the stream is detached.
+            # The C++ player's stream must be closed too: PortAudio refuses to refresh while any stream is open.
+            native = getattr(self, 'native', None)
+            playing = native.release() if native else False
             c.audio.refresh_devices()
+            if native: native.resume(playing)
             if c.running or c.soundSweepActive:
                 c.audio.start()
                 if c.soundSweepActive:

@@ -33,11 +33,29 @@ export function rigTargets(input: DrivingInput, stale: boolean, response: SoundR
   }
 }
 
+/** The part of a Web Audio AnalyserNode the graphs use (frequencyBinCount bins of sampleRate / (2 x bins) Hz each). */
+export type Scope = { fftSize: number; frequencyBinCount: number; context: { sampleRate: number }; getFloatTimeDomainData(out: Float32Array): void; getFloatFrequencyData(out: Float32Array): void }
+
 /** Plays one sound at a time through the backend's C++ player (audio/stem_player.cpp via backend/native_audio.py): live driving,
  * where the backend feeds the vehicle state itself, or a fixed simulated drive. The Web Audio player it replaced is in
  * legacy/webAudioPlayer.ts. */
 export class LabPlayer {
-  analyser: AnalyserNode | null = null  // none: the C++ player has no analyser, so live graphs stay flat
+  /** What the graphs read while a sound plays: the backend's copy of the last output samples, fetched when a graph asks. */
+  get analyser(): Scope | null { return this.playing_ ? this.scope : null }
+  private readonly view = { wave: new Float32Array(2048), db: new Float32Array(2048).fill(-140), at: 0, waiting: false }
+  private refresh() {
+    const view = this.view, now = performance.now()
+    if (view.waiting || now - view.at < 60 || !this.native) return
+    view.waiting = true
+    void this.native<{ wave?: number[]; db?: number[]; rate?: number }>('nativeScope').then(result => {
+      if (result?.wave && result.db) { view.wave.set(result.wave.slice(0, 2048)); view.db.set(result.db.slice(0, 2048)); this.scope.context.sampleRate = result.rate ?? 48000 }
+    }).finally(() => { view.waiting = false; view.at = performance.now() })
+  }
+  private readonly scope: Scope = {
+    fftSize: 2048, frequencyBinCount: 2048, context: { sampleRate: 48000 },
+    getFloatTimeDomainData: (out: Float32Array) => { this.refresh(); out.set(this.view.wave.subarray(0, out.length)) },
+    getFloatFrequencyData: (out: Float32Array) => { this.refresh(); out.set(this.view.db.subarray(0, out.length)) },
+  }
   candidateId: string | null = null
   native: Command | null = null  // the backend command function; set by the owner before play()
   private playing_ = false

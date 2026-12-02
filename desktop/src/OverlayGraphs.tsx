@@ -1,3 +1,4 @@
+import type { Scope } from './labEngine'
 import { useEffect, useRef } from 'react'
 
 const WINDOW_SECONDS = 15
@@ -143,7 +144,7 @@ export function SoundGraph({ granular, active, view, analyser, onCommand }: {
   granular: boolean
   active: boolean
   view: SoundView
-  analyser: () => AnalyserNode | null
+  analyser: () => Scope | null
   onCommand: (name: string, payload?: Record<string, unknown>) => Promise<unknown> | void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)

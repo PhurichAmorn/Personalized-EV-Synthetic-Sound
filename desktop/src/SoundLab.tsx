@@ -2,7 +2,7 @@ import { useT } from './i18n'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { State } from './App'
 import type { GranularMode } from './granularPlayer'
-import { clamp, LabPlayer } from './labEngine'
+import { clamp, LabPlayer, type Scope } from './labEngine'
 import { isLiveRecipe, liveSound, type LiveRecipe } from './levels'
 import { nativeVoice } from './nativeAudio'
 import { simulatedDrive, SIMULATED_DRIVE_SECONDS } from './simulatedDrive'
@@ -24,7 +24,7 @@ export default function SoundLab({ state, onCommand, onStart, stopToken }: { sta
   const [player] = useState(() => new LabPlayer())
   // The sweep plays through the C++ player, which has no analyser: the graphs stay flat.
   player.native = async (name, payload) => (await onCommand(name, payload) ?? null) as never
-  const analyser = useRef<AnalyserNode | null>(null)
+  const analyser = useRef<Scope | null>(null)
   const [mode, setMode] = useState<GranularMode>('rise')
   const [volume, setVolume] = useState(.7)
   const [playing, setPlaying] = useState(false)
@@ -281,7 +281,7 @@ function findPeriod(samples: Float32Array, sr: number): number {
 }
 
 /** One live view of the output; Sound Lab shows all three at once (spectrogram, spectrum, waveform), each with its own draw loop. */
-function Scope({ analyser, active, view }: { analyser: RefObject<AnalyserNode | null>; active: boolean; view: 'spectrum' | 'spectrogram' | 'waveform' }) {
+function Scope({ analyser, active, view }: { analyser: RefObject<Scope | null>; active: boolean; view: 'spectrum' | 'spectrogram' | 'waveform' }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const live = useRef(active)
   live.current = active

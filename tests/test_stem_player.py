@@ -139,6 +139,30 @@ class StemPlayerTest(unittest.TestCase):
         looped.play(stems(), SOUND, .7, open=False, drive=rows[:10], loop=True)  # 0.5 s of drive, looping
         self.assertGreater(np.abs(looped._pull(96000)[72000:]).max(), .01)  # still sounding after the drive ran out
 
+    def test_scope_and_close(self):
+        player = LivePlayer()
+        player._use_rate(48000)
+        player.set_input(True, False, 60, .5, 0, .4, 4500, 12000, .4, 1.2, 80)
+        player.play(stems(), SOUND, .7, open=False)
+        out = player._pull(30000)
+        self.assertGreater(np.abs(out).max(), .01)
+        np.testing.assert_allclose(player.scope(), out[-4096:].mean(1), atol=1e-6)  # the graphs' samples are the last ones played
+        player.close()
+        self.assertFalse(player.playing)
+        self.assertEqual(np.abs(player._pull(4096)).max(), 0)
+        player.play(stems(), SOUND, .7, open=False)  # plays again after a device change
+        self.assertGreater(np.abs(player._pull(48000)).max(), .01)
+
+    def test_backend_resumes_after_device_change(self):
+        audio = NativeAudio(Mock())
+        audio.player, audio.last = Mock(), ('voice', {}, .7, None, False)
+        audio._start = Mock()
+        self.assertTrue(audio.release())
+        audio.player.close.assert_called_once()
+        audio.resume(True)
+        audio._start.assert_called_once_with('voice', {}, .7, None, False)
+        audio.close()
+
     def test_render_rejects_wrong_shape(self):
         with self.assertRaises(ValueError):
             render_drive(np.zeros((2, 2, 10), np.float32), np.zeros((1, 11)), 48000, 1, SOUND, .7)
