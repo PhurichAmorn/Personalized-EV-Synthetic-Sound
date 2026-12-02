@@ -10,7 +10,7 @@ setup(
         "audio._native_dsp",
         ["audio/" + name for name in (
             "bindings.cpp", "config.cpp", "dsp.cpp", "engine.cpp",
-            "order.cpp", "random.cpp", "output.cpp",
+            "order.cpp", "random.cpp", "output.cpp", "stem_player.cpp", "stem_voice.cpp",
         )],
         depends=["audio/" + name for name in ("engine.h", "dsp.h", "output.h")],
         libraries=["dl"] if sys.platform.startswith("linux") else [],

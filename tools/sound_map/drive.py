@@ -40,9 +40,42 @@ def worst(values, times):
     i = int(np.argmax(mean)); return float(mean[i]), float(times[min(i + w // 2, len(times) - 1)])
 
 
-def measure(job):
-    """job = (id, voice, fx, mode); voice as desktop/src/mapVoice.ts. Returns worst S, R, F over the audible part of the drive, with their times (s)."""
-    key, voice, fx, mode = job
+_DRIVE_ROWS = None
+def simulated_drive_rows():
+    """The 22 s simulated drive as the app's C++ player takes it: one input row per 50 ms step (nativeAudio.ts driveRow), from
+    desktop/src/simulatedDrive.ts itself."""
+    global _DRIVE_ROWS
+    if _DRIVE_ROWS is None:
+        path = os.path.join(HERE, '..', '..', 'desktop', 'src', 'simulatedDrive.ts')
+        script = (f"import {{ simulatedDrive, SIMULATED_DRIVE_SECONDS as S }} from '{os.path.abspath(path)}'\n"
+                  "const v = x => x ?? null\n"
+                  "console.log(JSON.stringify(Array.from({ length: S * 20 }, (_, k) => { const i = simulatedDrive(k * .05 - .03); "
+                  "return [+i.running, +i.starting, i.speedKmh, i.throttle, v(i.brake), v(i.motorLoad), v(i.rpm), v(i.maxRpm), v(i.power), v(i.acceleration), v(i.kmhPerOctave)] })))")
+        rows = json.loads(subprocess.run(['node', '--input-type=module', '-e', script], capture_output=True, check=True, text=True).stdout)
+        _DRIVE_ROWS = np.array([[np.nan if v is None else v for v in row] for row in rows], float)
+    return _DRIVE_ROWS
+
+
+def render_cpp(voice, fx, mode):
+    """A building-block sound through the app's C++ chain (audio/stem_voice.cpp + stem_player.cpp, with its reverb), level held at 1.
+    Left stems in both ears, as the check was calibrated (see chain.ts)."""
+    sys.path.insert(0, os.path.join(HERE, '..', '..'))
+    from audio import render_drive, voice_stems
+    stems = voice_stems(voice).copy(); stems[:, 1] = stems[:, 0]
+    s = voice['stack']
+    settings = {'evolving': mode == 'evolving', 'resonance_db': fx.get('res', .6), 'reverb': fx.get('reverb', 0), 'size': fx.get('size', 2),
+                'tone': fx.get('tone', 6000), 'follow': fx.get('follow', 0), 'root_hz': s['rootHz'],
+                'stage': [s['peakHz'], s['peakDb'], .8, s['cutoff']],
+                'trend': s['trend']['rest'] + s['trend']['full'] + s['trend']['mix'] if s.get('trend') else None}
+    out, levels = render_drive(stems, simulated_drive_rows(), FS, 22, settings, 1.0, check=True)
+    return out.T.astype(float), np.asarray(levels)
+
+
+def render(key, voice, fx, mode):
+    """(stereo after reverb, drive level per 50 ms step). Building-block sounds render in C++ (the app's current player since
+    2026-12-02); other pool sounds through drive.mjs, the old Web Audio chain."""
+    if voice.get('kind') == 'stack':
+        return render_cpp(voice, fx, mode)
     batch = f'{TMP}/{key}.{mode}.json'
     json.dump([{'id': key, 'voice': voice, 'fx': fx, 'modes': [mode]}], open(batch, 'w'))
     subprocess.run(['node', 'drive.mjs', batch, TMP], check=True)
@@ -52,7 +85,13 @@ def measure(job):
     for p in (batch, base + '.f32', base + '.gain.json'): os.remove(p)
     size, reverb = fx.get('size', 2), fx.get('reverb', 0)
     ir = convolver(np.fromfile(f'{TMP}/room-{size}.f32', np.float32).astype(float).reshape(2, -1))
-    y = (1 - reverb * .5) * x + reverb * np.array([fftconvolve(x[c], ir[c])[:x.shape[1]] for c in (0, 1)])
+    return (1 - reverb * .5) * x + reverb * np.array([fftconvolve(x[c], ir[c])[:x.shape[1]] for c in (0, 1)]), gains
+
+
+def measure(job):
+    """job = (id, voice, fx, mode); voice as desktop/src/mapVoice.ts. Returns worst S, R, F over the audible part of the drive, with their times (s)."""
+    key, voice, fx, mode = job
+    y, gains = render(key, voice, fx, mode)
     audible = np.flatnonzero(gains >= AUDIBLE)
     start, end = audible[0] * STEP, (audible[-1] + 1) * STEP
     seg = y.mean(0)[start:end]

@@ -9,7 +9,7 @@ These documents help developers, researchers, and AI agents understand the proje
 | [Project architecture](system/project_architecture.md) | Repository ownership, runtime flow, and boundaries between UI, backend, physics, search, and audio | Locating a feature or changing data flow/layer ownership |
 | [Vehicle physics](system/vehicle_physics.md) | Intended vehicle and pedal behavior, limits, and calibration caveats | Changing acceleration, coasting, braking, or regeneration |
 | [Interactive algorithm](system/interactive_algorithm.md) | The current Best guess session: sounds, pair choices, final sound, blind test, saved data and limits | Changing comparisons, sound choices, evaluation or session records |
-| [Sound behavior](system/sound_behavior.md) | Native procedural C++ method (the baseline themes) and the browser source path | Changing either sound path or the rule for which one plays |
+| [Sound behavior](system/sound_behavior.md) | Native procedural C++ method (the baseline themes) and the source path (C++ stem player) | Changing either sound path or the rule for which one plays |
 | [Source-first sound approach](design/source_first_sound_approach.md) | Goals, current design choices, evaluation principles and open questions for the browser sound path | Planning or evaluating changes to the sound used by Personalize sound and Rising / Evolving |
 
 ## Research and integration references

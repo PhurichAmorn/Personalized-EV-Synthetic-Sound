@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { SourceRecipe } from './sourceRecipe'
-import { liveStems } from './voiceCache'
 import { isLiveRecipe, liveSound, type LiveRecipe } from './levels'
 import { LabPlayer } from './labEngine'
 import { simulatedDrive } from './simulatedDrive'
+import { nativeFxSupported, nativeVoice } from './nativeAudio'
 import { useT, type T } from './i18n'
 import AlgorithmView from './AlgorithmView'
 import SoundProfile from './SoundProfile'
@@ -84,13 +84,16 @@ export default function TraceHistory({ command, preview }: { command: Command; p
   }
   const [livePlaying, setLivePlaying] = useState(false)
   const [playingId, setPlayingId] = useState<string | null>(null)  // the sound playing from the replay
+  traceLab.native = command
   const stopLive = () => { traceLab.stop(); setLivePlaying(false); setPlayingId(null) }
+  // C++ plays building-block sounds; older-search sounds needed the legacy Web Audio player.
+  const playable = (recipe: unknown) => isLive(recipe) && !!nativeVoice(recipe) && nativeFxSupported(liveSound(recipe).fx)
   useEffect(() => stopLive, [])
   const expand = (id: string) => { stopLive(); setSound(id); if (!isLive(session!.candidates[id]?.recipe)) void command('historyPreview', { id: session!.id, candidate: id }) }
   const collapse = () => { stopLive(); setSound(null); void command('historyPreviewClear') }
   const playLive = (id: string, recipe: LiveRecipe) => {
     const { plain, fx, mode, travel } = liveSound(recipe)
-    void traceLab.play(id, liveStems(recipe), fx, plain.rootHz, 'simulated', () => ({ input: undefined, stale: true }), simulatedDrive, mode, travel).then(started => { if (started) { setLivePlaying(true); setPlayingId(id) } })
+    void traceLab.play(id, nativeVoice(recipe), fx, plain.rootHz, 'simulated', simulatedDrive, mode, travel).then(started => { if (started) { setLivePlaying(true); setPlayingId(id) } }, () => stopLive())
   }
   const star = async (id: string, value: boolean) => { await command('historyStar', { id, value }); void refresh() }
   const [note, setNote] = useState(''), [editing, setEditing] = useState(false)
@@ -142,7 +145,7 @@ export default function TraceHistory({ command, preview }: { command: Command; p
           <label htmlFor="session-note">{t('Note')}</label>
           <textarea id="session-note" className="session-note" rows={1} aria-label={t('Note')} value={note} onChange={e => setNote(e.target.value)} onBlur={() => { if (note !== (session.researcher_note ?? '')) void meta({ note }) }} />
         </div>}
-        <AlgorithmView key={session.id} session={session} playingId={playingId} onPlay={id => { const c = session.candidates[id]; if (playingId === id) stopLive(); else if (c && isLive(c.recipe)) { stopLive(); playLive(id, c.recipe as LiveRecipe) } }} />
+        <AlgorithmView key={session.id} session={session} playingId={playingId} onPlay={id => { const c = session.candidates[id]; if (playingId === id) stopLive(); else if (c && playable(c.recipe)) { stopLive(); playLive(id, c.recipe as LiveRecipe) } }} />
         <div className="history-steps history-tree">
           {(() => {
             // Tree: the chosen sound continues down the trunk; the other sound branches off to the side and ends there.
@@ -179,7 +182,7 @@ export default function TraceHistory({ command, preview }: { command: Command; p
     {detail && sound && <aside className="panel history-detail" aria-label="Sound details">
       <div className="trace-panel-head"><h2 className="text-xl">{t('Sound {id}', { id: short(sound) })}</h2><button className="control" onClick={collapse}>{t('Close')}</button></div>
       <h3>{t('Preview')}</h3>
-      {isLive(detail.recipe) ? <><button type="button" className="control" onClick={() => livePlaying ? stopLive() : playLive(sound, detail.recipe as LiveRecipe)}>{t(livePlaying ? 'Stop' : '▶ Play on the 22 s drive')}</button>
+      {isLive(detail.recipe) ? <>{playable(detail.recipe) ? <button type="button" className="control" onClick={() => livePlaying ? stopLive() : playLive(sound, detail.recipe as LiveRecipe)}>{t(livePlaying ? 'Stop' : '▶ Play on the 22 s drive')}</button> : <p className="text-sm text-neutral-400">{t('This older sound needs the Web Audio player, which is now legacy.')}</p>}
         <h3>{t('Settings')}</h3>
         <dl className="history-params">{[...Object.entries(settingsOf(detail.recipe as LiveRecipe)), ...Object.entries(detail.recipe.fx)].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>)}</dl>
       </> : <>

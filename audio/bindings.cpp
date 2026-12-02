@@ -7,6 +7,8 @@
 #include <limits>
 namespace py=pybind11;
 using namespace evsound;
+void bind_stem_player(py::module_& m);
+void bind_stem_voice(py::module_& m);
 static OrderConfig read_config(py::object object){
     OrderConfig result;
     if(object.is_none())return result;
@@ -38,6 +40,8 @@ static void callback(Engine& e,py::array_t<float,py::array::c_style> out,py::ssi
     py::gil_scoped_release release;e.render_offline(out.mutable_data(),frames,static_cast<int>(out.shape(1)));
 }
 PYBIND11_MODULE(_native_dsp,m){
+    bind_stem_player(m);
+    bind_stem_voice(m);
     m.def("order_defaults",[]{return config_dict(OrderConfig());});
     m.def("validate_config",[](py::object c){read_config(c);});
     m.def("profiles",&profiles);m.def("sound_themes",[]{py::dict out;for(const auto& name:sound_theme_order())out[py::str(name)]=sound_themes().at(name);return out;});

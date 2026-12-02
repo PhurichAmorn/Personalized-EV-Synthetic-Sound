@@ -66,3 +66,14 @@ class AudioOutputMonitorTests(unittest.TestCase):
         monitor.reopen.start.assert_called_once()
         self.assertEqual(monitor.signature, (b'other', 44100, 2))
         self.scheduled((b'dev', 48000, 2), False).reopen.start.assert_called_once()
+
+    def test_cpp_player_stream_closes_before_refresh_and_resumes(self):
+        monitor = self.monitor()
+        calls = []
+        native = Mock()
+        native.release.side_effect = lambda: calls.append('release') or True
+        native.resume.side_effect = lambda playing: calls.append(('resume', playing))
+        monitor.controller.audio.refresh_devices.side_effect = lambda: calls.append('refresh')
+        monitor.native = native
+        AudioOutputMonitor.recover(monitor)
+        self.assertEqual(calls, ['release', 'refresh', ('resume', True)])  # PortAudio refuses to refresh with a stream open

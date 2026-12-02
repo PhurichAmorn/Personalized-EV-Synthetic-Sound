@@ -3,6 +3,7 @@
 import math
 from audio import SOUND_RECIPES
 from experiment.best_guess import GuessBlocks
+from backend.native_audio import NativeAudio
 from experiment.source_history import SourceHistory
 from experiment.evaluation import Evaluation
 
@@ -15,6 +16,7 @@ class DesktopBridge:
         self.searches = {'blocks-guess': GuessBlocks()}
         self.source_discovery = self.searches['blocks-guess']
         self.history = SourceHistory(self.source_discovery)
+        self.native_audio = NativeAudio(controller)
         self.evaluation = Evaluation(self.history)  # blind baseline-vs-final rating after a session
 
     def snapshot(self):
@@ -162,6 +164,7 @@ class DesktopBridge:
         if name == 'mySound':self.history.choose(self._text(payload,'id'));return self.snapshot()
         if name == 'historyDelete':return self.history.delete(self._text(payload,'id'))
         if name == 'historyPreview':self.history.render(self._text(payload,'id'),self._text(payload,'candidate'));return self.snapshot()
+        if name.startswith('native'):return self.native_audio.command(name, payload)
         if name == 'historyPreviewClear':self.history.clear();return self.snapshot()
         if self.source_discovery.active and name in ('searchStart','searchRestore','tracePreview','sweep'):
             raise ValueError('Finish the source-discovery trial before native search or audio debugging')

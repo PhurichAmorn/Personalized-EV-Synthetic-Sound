@@ -1,6 +1,7 @@
-import type { PlainParams } from './plainSource'
-import type { MapVoice } from './mapVoice'
-import { isMapRecipe, liveSound, type LiveRecipe } from './levels'
+/** LEGACY (2026-12-02): building sound loops in a browser worker for the Web Audio player. The app now sends the voice settings and the backend builds the loops in C++ (audio/stem_voice.cpp). */
+import type { PlainParams } from '../plainSource'
+import type { MapVoice } from '../mapVoice'
+import { isMapRecipe, liveSound, type LiveRecipe } from '../levels'
 
 /** Stems built in a worker and kept per sound, so switching A/B (or back) does not rebuild them. */
 // Worker starts on the first build, not at app load.

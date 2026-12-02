@@ -1,9 +1,10 @@
+import type { Scope } from './labEngine'
 import { useEffect, useRef, useState } from 'react'
 import Confirm from './Confirm'
 import type { GranularMode } from './granularPlayer'
 import type { SourceRecipe } from './sourceRecipe'
 import { describeSound, isLiveRecipe, isTuningRecipe, tooSimilar, type LiveRecipe } from './levels'
-import { liveStems } from './voiceCache'
+import { prepareVoices } from './nativeAudio'
 import { describeBlocks, describeBlocksShort, useLang, useT } from './i18n'
 import SoundProfile from './SoundProfile'
 import { FinalMap, type AlgorithmSession } from './AlgorithmView'
@@ -18,7 +19,7 @@ export type SourceDiscoveryState = { active: boolean; busy: boolean; error: stri
 const ANSWERS = [['A', 'Prefer A'], ['B', 'Prefer B'], ['neither', 'Neither'], ['good', 'Both good']] as const
 type Answer = typeof ANSWERS[number][0]
 type Command = (name: string, payload?: Record<string, unknown>) => Promise<unknown> | void
-export default function SourceSearch({ hidden, discovery, onCommand, onContext, onAudition, onStop, playing, running, activity, mode, onModeChange, analyser }: { analyser: () => AnalyserNode | null; hidden: boolean; discovery?: SourceDiscoveryState; onCommand: Command; onContext: () => Record<string, unknown>; onAudition: (candidate: DiscoveryCandidate, input: 'driving' | 'simulated') => Promise<boolean | string>; onStop: () => void; playing: boolean; running: boolean; activity: boolean; mode: GranularMode; onModeChange: (mode: GranularMode) => void }) {
+export default function SourceSearch({ hidden, discovery, onCommand, onContext, onAudition, onStop, playing, running, activity, mode, onModeChange, analyser }: { analyser: () => Scope | null; hidden: boolean; discovery?: SourceDiscoveryState; onCommand: Command; onContext: () => Record<string, unknown>; onAudition: (candidate: DiscoveryCandidate, input: 'driving' | 'simulated') => Promise<boolean | string>; onStop: () => void; playing: boolean; running: boolean; activity: boolean; mode: GranularMode; onModeChange: (mode: GranularMode) => void }) {
   const [audition, setAudition] = useState<string | null>(null)
   const [readyAudition, setReadyAudition] = useState<string | null>(null)
   const auditionSequence = useRef(0)
@@ -72,13 +73,14 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
   const podiumKey = discovery?.finalists?.slice(0, 3).map(c => c.id).join(':') ?? ''
   const [podiumReady, setPodiumReady] = useState('')
   useEffect(() => {
-    const finalists = discovery?.finalists ?? [], build = (c: DiscoveryCandidate) => isLiveRecipe(c.recipe) ? liveStems(c.recipe).catch(() => null) : null
-    void Promise.all(finalists.slice(0, 3).map(build)).then(() => { setPodiumReady(podiumKey); finalists.slice(3).forEach(build) })
+    // The backend builds them in C++ on its own thread; play waits for a build only if it has not finished yet.
+    const finalists = discovery?.finalists ?? []
+    void prepareVoices(onCommand as never, finalists.slice(0, 3).map(c => c.recipe)).then(() => { setPodiumReady(podiumKey); void prepareVoices(onCommand as never, finalists.slice(3, 8).map(c => c.recipe)) })
   }, [podiumKey])
   // Both sounds of the pair are built before A/B can be pressed, so a press always plays at once (a late build once left a second, deaf player).
   useEffect(() => {
     const pair = discovery?.pair ?? [], key = revision ?? null
-    void Promise.all(pair.map(c => isLiveRecipe(c.recipe) ? liveStems(c.recipe) : null)).catch(() => null).then(() => setPairReady(key))
+    void prepareVoices(onCommand as never, pair.map(c => c.recipe)).then(() => setPairReady(key))
   }, [revision])
   useEffect(() => { speedPeaks.current = {}; setListened(new Set()) }, [revision])
   useEffect(() => {

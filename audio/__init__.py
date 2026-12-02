@@ -11,7 +11,7 @@ try:
 except ImportError as exc:
     raise ImportError('Native audio extension is required; run ./launch.sh to build it.') from exc
 
-if not hasattr(_native_dsp, 'Engine'):
+if not hasattr(_native_dsp, 'LivePlayer'):
     raise ImportError('Native audio extension is outdated; run ./launch.sh to rebuild it.')
 
 # Reuse sounddevice's bundled PortAudio without initializing a second client.
@@ -34,7 +34,7 @@ AUDIO_SOURCE_FILES = (
     'audio/__init__.py', 'audio/engine.h', 'audio/engine.cpp',
     'audio/config.cpp', 'audio/order.cpp', 'audio/random.cpp',
     'audio/dsp.h', 'audio/dsp.cpp', 'audio/output.h',
-    'audio/output.cpp', 'audio/bindings.cpp',
+    'audio/output.cpp', 'audio/bindings.cpp', 'audio/stem_player.cpp', 'audio/stem_voice.cpp',
 )
 OrderSoundConfig = make_dataclass(
     'OrderSoundConfig',
@@ -42,6 +42,11 @@ OrderSoundConfig = make_dataclass(
     frozen=True, namespace={'__post_init__': _validate_order_config, '__module__': __name__},
 )
 OrderSynth = _native_dsp.OrderSynth
+render_drive = _native_dsp.render_drive
+drive_targets = _native_dsp.drive_targets
+LivePlayer = _native_dsp.LivePlayer
+voice_stems = _native_dsp.voice_stems
+stem_player = _native_dsp.stem_player
 smooth_curve = _native_dsp.smooth_curve
 PROFILES = _native_dsp.profiles()
 DEBUG_THEMES = _native_dsp.debug_themes()

@@ -4,7 +4,7 @@
 
 This guide sets the design goals, current choices and open questions for the browser sound path. That path starts with the sound material, then plays it continuously and changes it with vehicle data.
 
-**Status:** in use. Personalize sound and the Rising / Evolving modes on the dashboard and BeamNG overlay use this path. The native procedural engine remains a separate baseline. For current behavior, see [Sound behavior](../system/sound_behavior.md#browser-source-path). For how sounds are chosen, see [Interactive algorithm](../system/interactive_algorithm.md).
+**Status:** in use. Personalize sound and the Rising / Evolving modes on the dashboard and BeamNG overlay use this path. Since 2026-12-02 it plays through the C++ stem player instead of Web Audio (see Sound behavior). The native procedural engine remains a separate baseline. For current behavior, see [Sound behavior](../system/sound_behavior.md#browser-source-path). For how sounds are chosen, see [Interactive algorithm](../system/interactive_algorithm.md).
 
 ## Sound goals
 

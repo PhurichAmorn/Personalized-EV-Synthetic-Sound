@@ -2,9 +2,9 @@ import { useT } from './i18n'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { State } from './App'
 import type { GranularMode } from './granularPlayer'
-import { clamp, LabPlayer } from './labEngine'
+import { clamp, LabPlayer, type Scope } from './labEngine'
 import { isLiveRecipe, liveSound, type LiveRecipe } from './levels'
-import { liveStems } from './voiceCache'
+import { nativeVoice } from './nativeAudio'
 import { simulatedDrive, SIMULATED_DRIVE_SECONDS } from './simulatedDrive'
 import { drawColumn } from './OverlayGraphs'
 
@@ -22,7 +22,9 @@ const logX = (hz: number) => Math.log(hz / 40) / Math.log(300)  // 40 Hz-12 kHz
 export default function SoundLab({ state, onCommand, onStart, stopToken }: { state: State; onCommand: (name: string, payload?: Record<string, unknown>) => Promise<unknown> | void; onStart: () => void; stopToken: number }) {
   const t = useT()
   const [player] = useState(() => new LabPlayer())
-  const analyser = useRef<AnalyserNode | null>(null)
+  // The sweep plays through the C++ player, which has no analyser: the graphs stay flat.
+  player.native = async (name, payload) => (await onCommand(name, payload) ?? null) as never
+  const analyser = useRef<Scope | null>(null)
   const [mode, setMode] = useState<GranularMode>('rise')
   const [volume, setVolume] = useState(.7)
   const [playing, setPlaying] = useState(false)
@@ -106,11 +108,10 @@ export default function SoundLab({ state, onCommand, onStart, stopToken }: { sta
       analyser.current = null
       const started = await player.play(
         'winner-preview-' + item.session,
-        liveStems(r),
+        nativeVoice(r),
         fx,
         plain.rootHz,
         'simulated',
-        () => ({ input: undefined, stale: false }),
         time => simulatedDrive(time % SIMULATED_DRIVE_SECONDS),
         rMode ?? mode,
         travel
@@ -159,7 +160,7 @@ export default function SoundLab({ state, onCommand, onStart, stopToken }: { sta
     try {
       const { plain, fx, travel } = liveSound(recipe)
       analyser.current = null
-      const started = await player.play(soundId, liveStems(recipe), fx, plain.rootHz, 'simulated', () => ({ input: undefined, stale: false }), time => simulatedDrive(time % SIMULATED_DRIVE_SECONDS), mode, travel)
+      const started = await player.play(soundId, nativeVoice(recipe), fx, plain.rootHz, 'simulated', time => simulatedDrive(time % SIMULATED_DRIVE_SECONDS), mode, travel)
       analyser.current = player.analyser
       if (started) setPlaying(true)
     } catch (problem) { stop(); setError(problem instanceof Error ? problem.message : 'Could not play the sound.') }
@@ -280,7 +281,7 @@ function findPeriod(samples: Float32Array, sr: number): number {
 }
 
 /** One live view of the output; Sound Lab shows all three at once (spectrogram, spectrum, waveform), each with its own draw loop. */
-function Scope({ analyser, active, view }: { analyser: RefObject<AnalyserNode | null>; active: boolean; view: 'spectrum' | 'spectrogram' | 'waveform' }) {
+function Scope({ analyser, active, view }: { analyser: RefObject<Scope | null>; active: boolean; view: 'spectrum' | 'spectrogram' | 'waveform' }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const live = useRef(active)
   live.current = active
