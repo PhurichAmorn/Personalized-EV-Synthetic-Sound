@@ -1,6 +1,6 @@
 import sys, unittest
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools' / 'sound_map'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'sound_map'))
 
 
 class BodyLedTest(unittest.TestCase):
@@ -21,7 +21,7 @@ class BodyLedTest(unittest.TestCase):
         try: import variations, generate
         except ImportError as e: self.skipTest(f'sound map tools not installed: {e}')
         import json
-        pool = json.load(open(Path(__file__).resolve().parents[1] / 'experiment' / 'sound_map_pool.json'))['sounds']
+        pool = json.load(open(Path(__file__).resolve().parents[2] / 'experiment' / 'sound_map_pool.json'))['sounds']
         led = [s for s in pool if generate.body_rule(s['voice']['stack'])]
         self.assertTrue(led)
         for s in led:

@@ -1,4 +1,4 @@
-# Runs the project's two automated checks (AGENTS.md) on every push and pull request.
+# Runs the project's automated checks (AGENTS.md) and the Node sound checks in tools/ on every push and pull request.
 name: CI
 
 on: [push, pull_request]
@@ -42,6 +42,9 @@ jobs:
       - name: Frontend tests
         working-directory: desktop
         run: npm test
+      - name: Sound checks
+        # test_source_loop.mjs needs local-only WAVs (gitignored), so run it by hand. xargs runs every check and fails if any fails.
+        run: ls tools/test_*.mjs | grep -v test_source_loop.mjs | xargs -n 1 node
       - name: Frontend build
         working-directory: desktop
         run: npm run build
