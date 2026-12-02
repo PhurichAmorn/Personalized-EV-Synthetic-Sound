@@ -285,6 +285,7 @@ const JA: Record<string, string> = {
   Preview: 'プレビュー',
   Stop: '停止',
   '▶ Play on the 22 s drive': '▶ 22 秒のドライブで再生',
+  'This older sound needs the Web Audio player, which is now legacy.': 'この古いサウンドは Web Audio プレーヤーが必要ですが、現在はレガシーです。',
   Settings: '設定',
   'Generating sound…': 'サウンドを生成中…',
   'Generated on demand and discarded when you close this or leave the page.': '必要なときに生成され、閉じるかページを離れると破棄されます。',

@@ -8,7 +8,7 @@ This guide shows where project responsibilities live and how the desktop, vehicl
 
 | Path | Responsibility | Read with |
 | --- | --- | --- |
-| `desktop/` | React/TypeScript interface, Tauri 2 desktop shell, and the browser sound player (Web Audio) | `desktop/src/`, `desktop/src-tauri/` |
+| `desktop/` | React/TypeScript interface, Tauri 2 desktop shell, and the sound-loop builder for the source path (the old Web Audio player is in `desktop/src/legacy/`) | `desktop/src/`, `desktop/src-tauri/` |
 | `backend/` | Python sidecar, simulator controller, UI command bridge, keyboard/controller input, audio output monitoring | `backend/sidecar.py`, `backend/controller.py`, `backend/bridge.py` |
 | `beamng/` | BeamNG protocol mod that sends `EVS1` vehicle telemetry over local UDP; BeamNG stays the physics authority | [BeamNG integration](../integrations/beamng_audio_integration.md) |
 | `simulation/` | Vehicle and powertrain state updates from pedal inputs and elapsed time | [Vehicle physics](vehicle_physics.md) |
@@ -36,11 +36,14 @@ Python backend.sidecar
   └─ Pybind11 binding → native C++ SoundEngine → PortAudio (baseline, not normally heard)
 
 React UI (same window)
-  └─ Web Audio: granular player (granular-processor.mjs) playing building-block sounds
-     (Personalize sessions, a saved sound on Rising / Evolving, Sound Lab) or the standard sound (Rising / Evolving); native output muted meanwhile
+  └─ sends each building-block sound's loops (built in the page) to the backend
+
+Python backend.sidecar (same process as above)
+  └─ C++ stem player (audio/stem_player.cpp) → output device, driven by the live vehicle state
+     (Personalize sessions, the driver's own or the standard sound on Rising / Evolving, Sound Lab); native engine muted meanwhile
 ```
 
-The UI sends commands and displays snapshots. The Python controller owns live application state and passes pedal inputs to the vehicle model. The Best guess session chooses building-block sounds but does not alter vehicle physics. The browser plays those sounds using vehicle data from the app state. The controller also sends vehicle state and the active native profile to the C++ baseline engine. Only one path sounds at a time: `desktop/src/SoundEditor.tsx` decides, and the `sourceAudition` command mutes the native engine while the browser plays. Sound output does not feed back into simulated torque or acceleration. At startup the user picks Simulator (dashboard window) or BeamNG (overlay window); the overlay switches the controller to the BeamNG source, and does not switch back to the simulator if telemetry stops. Instead, the sound fades out until data returns (see [BeamNG limits](../integrations/beamng_audio_integration.md#limits)).
+The UI sends commands and displays snapshots. The Python controller owns live application state and passes pedal inputs to the vehicle model. The Best guess session chooses building-block sounds but does not alter vehicle physics. The backend's C++ stem player plays those sounds using the vehicle state the controller owns. The controller also sends vehicle state and the active native profile to the C++ baseline engine. Only one path sounds at a time: `desktop/src/SoundEditor.tsx` decides, and the `sourceAudition` command mutes the native engine while the stem player plays. Sound output does not feed back into simulated torque or acceleration. At startup the user picks Simulator (dashboard window) or BeamNG (overlay window); the overlay switches the controller to the BeamNG source, and does not switch back to the simulator if telemetry stops. Instead, the sound fades out until data returns (see [BeamNG limits](../integrations/beamng_audio_integration.md#limits)).
 
 ## Change boundaries
 

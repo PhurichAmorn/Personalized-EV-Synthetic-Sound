@@ -21,7 +21,7 @@ Read [the project architecture guide](docs/system/project_architecture.md) for r
 
 ## Reading the repo
 
-Start from the layer the task touches. Open these only when the task needs them: `tools/` (one-off render and analysis scripts), `docs/research/` (long evidence notes), `artifacts/` (generated output), and the older searches in `experiment/legacy/`, `desktop/src/legacy/`, and `tests/legacy/` (Building blocks, its variants, the sound-map and native-profile searches; kept for the benchmarks and as baselines; the app cannot start them). The app's search is `experiment/best_guess.py`.
+Start from the layer the task touches. Open these only when the task needs them: `tools/` (one-off render and analysis scripts), `docs/research/` (long evidence notes), `artifacts/` (generated output), and the older searches in `experiment/legacy/`, `desktop/src/legacy/`, and `tests/legacy/` (Building blocks, its variants, the sound-map and native-profile searches, and the Web Audio player P01-P04 heard; kept for the benchmarks and as baselines; the app cannot start them). The app's search is `experiment/best_guess.py`.
 
 ## Project documents
 
@@ -29,8 +29,8 @@ Start from the layer the task touches. Open these only when the task needs them:
 
 - [Vehicle physics](docs/system/vehicle_physics.md): intended vehicle and pedal behavior.
 - [Interactive algorithm](docs/system/interactive_algorithm.md): the current Best guess session, blind test, saved data and limits. Older searches are in [search history](docs/research/preference/search_history.md).
-- [Sound behavior](docs/system/sound_behavior.md): native procedural oscillator method (baseline themes) and the browser source path.
-- [Source-first sound approach](docs/design/source_first_sound_approach.md): the second method; Personalize sessions and the Rising / Evolving buttons play it in the browser.
+- [Sound behavior](docs/system/sound_behavior.md): native procedural oscillator method (baseline themes) and the source path (C++ stem player; the old Web Audio player is legacy).
+- [Source-first sound approach](docs/design/source_first_sound_approach.md): the second method; Personalize sessions and the Rising / Evolving buttons play it through the C++ stem player.
 - [Research guide](docs/research/README.md): topic, status and main takeaway of each research document.
 - [Research notes](docs/research/sound/sound_design_research.md) and [interactive search research](docs/research/preference/interactive_search_research.md): evidence and limits behind design choices.
 - [Best guess results](docs/research/benchmarks/best_guess/benchmark_guess_results.md): the current session against Building blocks on simulated listeners (`tools/benchmark_blocks.py`; GitHub Actions workflow `benchmark.yml`). The older [block-session benchmark](docs/research/benchmarks/archive/building_blocks/benchmark_blocks_results.md) is out of date.
@@ -49,7 +49,7 @@ Do not update docs for every feature, UI, or parameter edit. Update a guide when
 - Preserve phase continuity, smoothing, audio headroom, and experiment-record integrity when touching audio or search code.
 - `experiment_data/` contains local participant/session data and must remain untracked. Do not expose or overwrite it during code changes.
 - Do not describe procedural sounds or vehicle presets as exact manufacturer reproductions or validated calibrations.
-- Preserve the native procedural sound method as a baseline next to the browser source path.
+- Preserve the native procedural sound method as a baseline next to the source path.
 - Use the existing project environment. `./launch.sh` prepares dependencies and runs Tauri in development mode. Automated checks: `.venv/bin/python -m unittest discover -s tests -v`, `cd desktop && npm test`, and `cd desktop && npm run build`.
 - For Tauri changes, use `cd desktop && npm run tauri dev` while editing. Release packaging is deferred for this research prototype.
 - If C++ audio code changed, rebuild its Python binding with `.venv/bin/python setup.py build_ext --inplace` before checking the Tauri app. Report any build or launch failure instead of claiming the app is updated.

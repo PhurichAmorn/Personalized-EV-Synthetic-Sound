@@ -1,4 +1,4 @@
-# Sound behavior: native procedural method and browser source path
+# Sound behavior: native procedural method and source path
 
 ## Purpose and design contract
 
@@ -48,21 +48,29 @@ Current personalization sessions do not use these recipes. Older native-search r
 
 ## Browser source path
 
-The native engine above is the baseline. The app's second sound path runs in the React window with Web Audio, and only one path sounds
-at a time: `desktop/src/SoundEditor.tsx` holds the rule, and the `sourceAudition` bridge command mutes the native engine while the
-browser plays. The browser plays:
+The native engine above is the baseline. The app's second sound path, the source path, plays building-block sounds. Since 2026-12-02 it
+plays through the C++ stem player (`audio/stem_player.cpp`, run by `backend/native_audio.py`): the page builds a sound's loops,
+uploads them once, and the backend plays them to the output device with the vehicle state it owns, stepping every 50 ms on the audio
+clock. Before that it played in the React window with Web Audio, which is what P01-P04 heard; that player is kept in
+`desktop/src/legacy/` (`webAudioPlayer.ts`, and `SteadySource.tsx` for the old stock standard sound) and the app cannot start it.
+`tests/test_stem_player.py` checks the C++ port against the JavaScript player and drive mapping. Measured against Web Audio renders,
+Rising matches; Evolving runs about 0.5-0.7 dB quieter with moment-to-moment differences up to about 3 dB, partly from how browsers
+update block-rate parameters. Older-search sounds that used chorus, vibrato or tremolo need the legacy player and do not play.
+Only one path sounds at a time: `desktop/src/SoundEditor.tsx` holds the rule, and the `sourceAudition` bridge command mutes the
+native engine while the source path plays. The source path plays:
 
 - **Personalize sound sessions:** each candidate is built from building blocks (`experiment/sound_blocks.py`, voice
   `desktop/src/stackVoice.ts` via `mapVoice.ts`) and played while driving. See [Interactive algorithm](interactive_algorithm.md).
-- **Rising / Evolving on the dashboard and BeamNG overlay:** the standard sound when the app starts. The driver's own sound plays after
+- **Rising / Evolving on the dashboard and BeamNG overlay:** the standard sound when the app starts (the Sound Lab's default block
+  sound; before 2026-12-02 an older stock source). The driver's own sound plays after
   they finish a session and get a final sound, or select a saved sound, in the current app run. Saved sounds stay available after a
   restart, but the app returns to the standard sound.
 - **Sound Lab:** a block builder for listening to any block combination with a simulated drive, and a count of how many sounds a
   session can reach.
 
-Five-second stereo stems loop through a granular player on the audio thread (`desktop/public/audio/granular-processor.mjs`). Each new
+Five-second stereo stems loop through a granular player (`desktop/public/audio/granular-processor.mjs`, ported to C++). Each new
 grain's position is adjusted to line up with the previous grain and reduce discontinuities; the positions are not random.
-`desktop/src/drivingSoundMapping.ts` turns vehicle state (pedals, signed motor load, speed, RPM, acceleration) into playback targets.
+`desktop/src/drivingSoundMapping.ts` (ported in `stem_player.cpp`) turns vehicle state (pedals, signed motor load, speed, RPM, acceleration) into playback targets.
 Session sounds use these to control pitch, level, layer balance and brightness. Their brightness follows pedal and drive load, while layer
 balance also follows speed. The standard sound also gets brighter with acceleration. Rising climbs with speed. Evolving also crossfades
 two voices an octave apart; they move up as speed rises and back down as it falls, at a pace set for the selected car.

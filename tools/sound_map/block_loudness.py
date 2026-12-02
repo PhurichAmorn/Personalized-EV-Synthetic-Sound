@@ -12,7 +12,7 @@ from multiprocessing import Pool
 import numpy as np
 from scipy.signal import fftconvolve
 from mosqito.sq_metrics import loudness_zwtv
-from drive import convolver, TMP
+from drive import render, TMP
 from score import prepare, HERE, FS, SPL
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'experiment'))
 import sound_blocks as sb
@@ -21,20 +21,15 @@ import sound_blocks as sb
 def sones(job):
     """(id, voice, fx) -> mean Zwicker loudness (sones) over 9-14 s of the Rising drive, at the app's raw level."""
     key, voice, fx = job
-    batch = f'{TMP}/{key}.json'; json.dump([{'id': key, 'voice': voice, 'fx': fx, 'modes': ['rise']}], open(batch, 'w'))
-    subprocess.run(['node', 'drive.mjs', batch, TMP], check=True)
-    base = f'{TMP}/{key}.rise'
-    x = np.fromfile(base + '.f32', np.float32).astype(float).reshape(2, -1)
-    for p in (batch, base + '.f32', base + '.gain.json'): os.remove(p)
-    ir = convolver(np.fromfile(f"{TMP}/room-{fx['size']}.f32", np.float32).astype(float).reshape(2, -1)); rv = fx['reverb']
-    y = ((1 - rv * .5) * x + rv * np.array([fftconvolve(x[c], ir[c])[:x.shape[1]] for c in (0, 1)])).mean(0)[9 * FS:14 * FS]
+    y = render(key, voice, fx, 'rise')[0].mean(0)[9 * FS:14 * FS]  # C++ for block sounds (drive.render)
     n = loudness_zwtv(y / .13 * 20e-6 * 10 ** (SPL / 20), FS)[0]
     return float(np.mean(n[len(n) // 10:]))
 
 
 if __name__ == '__main__':
-    table = sb.load_table()
-    if not table: sys.exit(f'no table at {sb.TABLE}: run block_sweep.py first')
+    TABLE = os.environ.get('TABLE') or sb.TABLE  # TABLE=path: measure another table file
+    table = sb.load_table(TABLE)
+    if not table: sys.exit(f'no table at {TABLE}: run block_sweep.py first')
     prepare(); os.makedirs(TMP, exist_ok=True)
     todo = [k for k, e in table['entries'].items() if 'sones' not in e]
     jobs = [(f'l{n}c{j}', *sb.build(table['entries'][k]['sound'], c)) for n, k in enumerate(todo) for j, c in enumerate(sb.CUTOFFS)]
@@ -48,5 +43,5 @@ if __name__ == '__main__':
     allv = [v for e in table['entries'].values() for v in e.get('sones', [])]
     table['loudness'] = {'target_sones': round(float(np.median(allv)), 3), 'reference': 'mean Zwicker loudness, 9-14 s of the Rising drive, large space',
                          'max_db': sb.MAX_GAIN_DB, 'source': 'tools/sound_map/block_loudness.py'}
-    json.dump(table, open(sb.TABLE, 'w'), indent=0)
+    json.dump(table, open(TABLE, 'w'), indent=0)
     print(f"{len(todo)} entries measured; loudness {min(allv):.1f}-{max(allv):.1f} sones, target (median) {table['loudness']['target_sones']:.1f}")

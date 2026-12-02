@@ -73,7 +73,7 @@ export function pairDistance(a: LiveRecipe, b: LiveRecipe) {
 export const tooSimilar = (a: LiveRecipe, b: LiveRecipe) => { const d = pairDistance(a, b); return d.spectrum < .25 && d.semitones < 5 }
 /** Plain source, effects and motion for any live-built search sound (level or tuning recipe). */
 export function liveSound(recipe: LiveRecipe) {
-  if (isMapRecipe(recipe)) {  // plain: the synth settings; blocks: only rootHz is meaningful (stems come from voiceCache.liveStems)
+  if (isMapRecipe(recipe)) {  // plain: the synth settings; blocks: only rootHz is meaningful (the backend builds its loops in C++, audio/stem_voice.cpp)
     const plain = recipe.voice && recipe.voice.kind !== 'plain' ? { rootHz: mapRootHz(recipe.voice) } : recipe.voice?.plain ?? recipe.plain
     const stage = recipe.voice ? mapStage(recipe.voice) : undefined, trend = recipe.voice ? mapTrend(recipe.voice) : undefined
     return { plain: { ...EXTRAS_OFF, air: 0, ...plain } as PlainParams, fx: { ...SEARCH_FIXED, ...recipe.fx, ...(stage ? { stage } : {}), ...(trend ? { trend } : {}) }, mode: recipe.motion, travel: 1 }

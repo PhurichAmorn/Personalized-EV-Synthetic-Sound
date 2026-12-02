@@ -1,5 +1,5 @@
 """Safe-area sweep for building-block sounds (experiment/sound_blocks.py, 2026-11-21): every combination the session can offer is played
-through the full-drive check (drive.py: the app's driving chain, Rising and Evolving) at each measured low-pass point. Writes
+through the full-drive check (drive.py: the app's driving chain, in C++ since 2026-12-02; Rising and Evolving) at each measured low-pass point. Writes
 experiment/sound_blocks_table.json: per combination, the cruise sharpness at each point (so a brightness step is a measured 0.10 acum),
 its octave-band spectrum (so a change the ear would not hear is never offered)
 and whether each point passes the guardrail (Rising decides, as for pool sounds; Evolving recorded for Evolving sessions).
@@ -16,7 +16,10 @@ import sound_blocks as sb
 
 if __name__ == '__main__':
     prepare(); os.makedirs(TMP, exist_ok=True)
-    old = sb.load_table(); items = [(k, s) for k, s in sb.sweep_items() if not old or k not in old['entries']]
+    TABLE = os.environ.get('TABLE') or sb.TABLE  # TABLE=path: build another table file (a new file measures everything)
+    old = sb.load_table(TABLE); items = [(k, s) for k, s in sb.sweep_items() if not old or k not in old['entries']]
+    shard, shards = int(os.environ.get('SHARD', 0)), int(os.environ.get('SHARDS', 1))  # SHARD=i SHARDS=n: measure every n-th combination (GitHub Actions)
+    items = items[shard::shards]
     jobs = [(f'b{n}c{j}', *sb.build(sound, c), mode) for n, (_, sound) in enumerate(items) for j, c in enumerate(sb.CUTOFFS) for mode in MODES]
     print(f'{len(items)} combinations x {len(sb.CUTOFFS)} low-pass points x {len(MODES)} modes = {len(jobs)} drive checks', flush=True)
     results, t = {}, time.time()
@@ -33,5 +36,5 @@ if __name__ == '__main__':
                       'worst': [{mode: {x: round(p[mode][x], 3) for x in 'SRF'} for mode in MODES} for p in per]}
     out = {'created': (old or {}).get('created', time.strftime('%Y-%m-%d')), 'updated': time.strftime('%Y-%m-%d'), 'source': 'tools/sound_map/block_sweep.py', 'cutoffs': sb.CUTOFFS, 'pitches': sb.PITCHES,
            'limits': DRIVE_LIMITS, 'entries': entries}
-    json.dump(out, open(sb.TABLE, 'w'), indent=0)
-    print(f'{len(items)} new, {len(entries)} combinations -> {sb.TABLE}; {failed} of {len(items) * len(sb.CUTOFFS)} new points fail in Rising')
+    json.dump(out, open(TABLE, 'w'), indent=0)
+    print(f'{len(items)} new, {len(entries)} combinations -> {TABLE}; {failed} of {len(items) * len(sb.CUTOFFS)} new points fail in Rising')

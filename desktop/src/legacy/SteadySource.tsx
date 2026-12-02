@@ -1,10 +1,11 @@
+/** LEGACY (2026-12-02): the stock standard sound on the Web Audio player. The standard sound is now a building-block sound on the C++ player (SoundEditor.tsx). */
 import { useEffect, useRef, useState, useImperativeHandle, type Ref } from 'react'
-import type { EngineStageConfig } from './sourceDesigner'
-import { simulatedDrive, SIMULATED_DRIVE_SECONDS } from './simulatedDrive'
-import { smoothParameter, driveEnvelopeTarget, createChorus } from './audioAutomation'
-import { climbTargets } from './sourceClimb'
+import type { EngineStageConfig } from '../sourceDesigner'
+import { simulatedDrive, SIMULATED_DRIVE_SECONDS } from '../simulatedDrive'
+import { smoothParameter, driveEnvelopeTarget, createChorus } from '../audioAutomation'
+import { climbTargets } from '../sourceClimb'
 import { GranularPlayer, type GranularMode } from './granularPlayer'
-import { drivingSoundTargets, responseRiseSeconds, type SoundResponse, type DrivingInput } from './drivingSoundMapping'
+import { drivingSoundTargets, responseRiseSeconds, type SoundResponse, type DrivingInput } from '../drivingSoundMapping'
 
 type Voice = { chorus: ReturnType<typeof createChorus>; sources: (AudioBufferSourceNode | GranularPlayer)[]; gains: GainNode[]; filter: BiquadFilterNode; level: GainNode; dry: GainNode; wet: GainNode; drive: GainNode; expression: GainNode; driveTarget?: number; response?: SoundResponse; granularMode?: GranularMode; authored?: boolean; sourceRevision?: number }
 export type SourceHandle = { start: (refresh?: boolean, mode?: GranularMode) => void; stop: () => void; analyser: () => AnalyserNode | null; auditionContext: () => Record<string, unknown>; audition: (urls: string[], input: 'driving' | 'simulated', label: string) => Promise<boolean | string> }

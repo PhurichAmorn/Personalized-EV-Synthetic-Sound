@@ -1,0 +1,93 @@
+# Rebuild the building-block safe-area table (experiment/sound_blocks_table.json) with the app's C++ sound chain, run by hand:
+# Actions > Block table > Run workflow. Each matrix job measures every n-th combination (block_sweep.py, then block_loudness.py on
+# those entries); the last job merges the parts, compares the pool with the committed table in the job summary, and uploads the new
+# table as an artifact. The app's table is not changed: download the artifact and replace the file only once the comparison is checked.
+# First run: leave "first shard only" on to time one shard. Pushing to the branch block-table runs the whole table with the defaults
+# (a workflow file can be run by hand only once it is on the default branch).
+name: Block table
+
+on:
+  push:
+    branches: [block-table]
+  workflow_dispatch:
+    inputs:
+      first_shard_only:
+        description: Run only the first shard (timing run)
+        type: boolean
+        default: true
+      shards:
+        description: Number of parallel jobs (20 run at once on a free plan)
+        default: '20'
+      limit_f:
+        description: Pulsing limit (the committed table used 0.2)
+        default: '0.2'
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - id: plan
+        env:
+          SHARDS: ${{ inputs.shards || '20' }}
+          FIRST: ${{ inputs.first_shard_only || false }}
+        run: |
+          if [ "$FIRST" = true ]; then echo 'shards=[0]' >> "$GITHUB_OUTPUT"
+          else echo "shards=$(python3 -c "import json, os; print(json.dumps(list(range(int(os.environ['SHARDS'])))))")" >> "$GITHUB_OUTPUT"; fi
+
+  measure:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24  # reads desktop/src/simulatedDrive.ts directly (type stripping)
+      - name: Install
+        run: pip install pybind11 setuptools -r tools/sound_map/requirements.txt
+      - name: Build the C++ sound engine
+        run: python setup.py build_ext --inplace
+      - name: Measure this shard
+        working-directory: tools/sound_map
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ inputs.shards || '20' }}
+          LIMIT_F: ${{ inputs.limit_f || '0.2' }}
+          TABLE: ${{ github.workspace }}/part-${{ matrix.shard }}.json
+        run: |
+          WORKERS=$(nproc) python -W ignore block_sweep.py
+          WORKERS=$(nproc) python -W ignore block_loudness.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.shard }}
+          path: part-${{ matrix.shard }}.json
+
+  merge:
+    needs: measure
+    if: ${{ inputs.first_shard_only != true }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          merge-multiple: true
+      - name: Merge and compare with the committed table
+        run: python tools/sound_map/merge_block_tables.py sound_blocks_table_cpp.json part-*.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sound_blocks_table_cpp
+          path: sound_blocks_table_cpp.json
