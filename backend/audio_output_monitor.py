@@ -1,7 +1,27 @@
+import ctypes
 import logging
+import struct
+import sys
 
 from PySide6.QtCore import QObject, QTimer
 from PySide6.QtMultimedia import QMediaDevices
+
+
+def _macos_default_output():
+    """The system default output device's id, read from CoreAudio. Qt misses a default switch between devices that are both
+    connected (speakers -> AirPods, 2026-12-03): no change signal, and its default stays the old device."""
+    class Address(ctypes.Structure):
+        _fields_ = [('selector', ctypes.c_uint32), ('scope', ctypes.c_uint32), ('element', ctypes.c_uint32)]
+    core = ctypes.CDLL('/System/Library/Frameworks/CoreAudio.framework/CoreAudio')
+    code = lambda text: struct.unpack('>I', text.encode())[0]
+    address = Address(code('dOut'), code('glob'), 0)  # kAudioHardwarePropertyDefaultOutputDevice, global scope, main element
+    def read():
+        device, size = ctypes.c_uint32(), ctypes.c_uint32(4)
+        return device.value if core.AudioObjectGetPropertyData(1, ctypes.byref(address), 0, None, ctypes.byref(size), ctypes.byref(device)) == 0 else None
+    return read
+
+
+_system_default = _macos_default_output() if sys.platform == 'darwin' else (lambda: None)
 
 
 class AudioOutputMonitor(QObject):
@@ -27,7 +47,7 @@ class AudioOutputMonitor(QObject):
     def output_signature():
         device = QMediaDevices.defaultAudioOutput()
         fmt = device.preferredFormat()
-        return bytes(device.id()), fmt.sampleRate(), fmt.channelCount()
+        return bytes(device.id()), fmt.sampleRate(), fmt.channelCount(), _system_default()
 
     def schedule(self):
         # Refreshing PortAudio makes Windows re-announce the same devices, which would re-trigger recovery in a loop
@@ -47,8 +67,7 @@ class AudioOutputMonitor(QObject):
     def check(self):
         signature = self.output_signature()
         if signature != self.signature:
-            self.signature = signature
-            self.schedule()
+            self.schedule()  # schedule() compares with the old signature and stores the new one
         c = self.controller
         native = getattr(self, 'native', None)
         if c.running or c.soundSweepActive or (native and native.last):

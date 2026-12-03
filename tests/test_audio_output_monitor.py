@@ -1,3 +1,4 @@
+import sys
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -44,11 +45,16 @@ class AudioOutputMonitorTests(unittest.TestCase):
         monitor = self.monitor()
         monitor.output_signature = lambda: (b'new', 48000, 2)
         monitor.signature = (b'old', 44100, 2)
-        monitor.schedule = Mock()
+        monitor.schedule = lambda: AudioOutputMonitor.schedule(monitor)
         monitor.controller.audio.stream.active = True
         AudioOutputMonitor.check(monitor)
-        monitor.schedule.assert_called_once()
+        monitor.reopen.start.assert_called_once()  # the health check really recovers (it used to store the new signature first and skip)
         self.assertEqual(monitor.signature, (b'new', 48000, 2))
+
+    def test_default_output_switch_is_seen_without_qt(self):
+        from backend.audio_output_monitor import _system_default
+        self.assertIsInstance(AudioOutputMonitor.output_signature()[3], (int, type(None)))
+        if sys.platform == 'darwin': self.assertIsInstance(_system_default(), int)
 
     def scheduled(self, signature, active):
         monitor = self.monitor()
