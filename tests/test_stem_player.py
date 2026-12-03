@@ -40,6 +40,21 @@ process.stdout.write(JSON.stringify(cases.map(([row, fx, root, mode, previous, s
   return [t.rate, t.target.stage, ...(t.levels ?? [1, 1, 1]), t.drive, t.smoothing, t.cutoff, t.target.driveGain]
 })))
 """
+RACE = """
+import { build } from './desktop/node_modules/esbuild/lib/main.js'
+const bundle = await build({ entryPoints: ['desktop/src/labEngine.ts'], bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'error' })
+const { LabPlayer, FX_OFF } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'))
+// The backend runs commands in order; a play answers when its loops are built (slow for a new sound).
+const sent = [], delays = { a: 60, b: 5 }
+const player = new LabPlayer()
+player.native = (name, payload) => { sent.push(payload?.voice ? name + ':' + payload.voice.id : name)
+  return new Promise(done => setTimeout(() => done({ sampleRate: 48000 }), name === 'nativePlay' ? delays[payload.voice.id] : 0)) }
+const voice = id => ({ kind: 'stack', id, stack: {} })
+const plays = [player.play('a', voice('a'), FX_OFF, 75, 'live', () => ({})), player.play('b', voice('b'), FX_OFF, 75, 'live', () => ({}))]
+const results = await Promise.all(plays)
+await new Promise(done => setTimeout(done, 100))
+process.stdout.write(JSON.stringify({ sent, results, playing: player.playing, id: player.candidateId }))
+"""
 STEMS = """
 import { build } from './desktop/node_modules/esbuild/lib/main.js'
 const bundle = await build({ entryPoints: ['desktop/src/mapVoice.ts'], bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'error' })
@@ -80,6 +95,14 @@ class StemPlayerTest(unittest.TestCase):
             np.testing.assert_allclose(actual, expected, atol=1e-5)
 
     @unittest.skipUnless(NODE, 'Node runs the TypeScript mapping')
+    @unittest.skipUnless(NODE, 'needs node')
+    def test_newer_play_survives_an_older_slow_one(self):
+        # Switching sounds quickly: the older play answers last. It must not stop the newer sound (it sent nativeStop after it).
+        out = json.loads(subprocess.run([NODE, '--input-type=module', '-e', RACE], cwd=ROOT, capture_output=True, check=True).stdout)
+        self.assertEqual(out['results'], [False, True])
+        self.assertTrue(out['playing']); self.assertEqual(out['id'], 'b')
+        self.assertEqual(out['sent'][-1], 'nativePlay:b', out['sent'])  # nothing after the newer play reaches the backend
+
     def test_drive_targets_match_typescript(self):
         rng = random.Random(4)
         maybe = lambda value: None if rng.random() < .25 else value

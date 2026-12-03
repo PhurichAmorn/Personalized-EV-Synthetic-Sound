@@ -23,6 +23,14 @@ class GuessBlocksTest(unittest.TestCase):
         self.assertLessEqual(d._sound(ev['final'])['pitch'], 1)  # the model learned the taste
         d.close()
 
+    def test_pool_is_built_in_the_background_during_the_motion_pair(self):
+        # Built on the motion answer, it held the backend's thread for seconds: telemetry froze and the sound stuck (2026-12-03).
+        d = self.session(renderer=lambda r: None); self.addCleanup(d.close); d.start()
+        built = {m: f.result() for m, f in d.spaces.items()}
+        d.feedback(choice='A')
+        self.assertIs(d.space, built[d.motion][0])  # the answer used the pool built while the pair played
+        self.assertTrue(all(r['motion'] == d.motion for r in d.space))
+
     def first_comparison(self, choice):
         d = self.session(renderer=lambda r: None); self.addCleanup(d.close)
         d.start(); d.feedback(choice='A'); d.feedback(choice=choice)  # motion choice, then the first comparison
