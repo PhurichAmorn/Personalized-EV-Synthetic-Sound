@@ -48,3 +48,16 @@ jobs:
       - name: Frontend build
         working-directory: desktop
         run: npm run build
+
+  windows-build:
+    # The native module must also compile with MSVC (launch_windows.ps1); the Linux job does not catch MSVC-only errors.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build native audio module (MSVC)
+        run: |
+          pip install pybind11 setuptools
+          python setup.py build_ext --inplace
