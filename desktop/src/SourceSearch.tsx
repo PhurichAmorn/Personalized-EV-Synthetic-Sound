@@ -212,9 +212,10 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
             })()}
           </div>)}
         </div>
-        {choosing && sessionReady && !canAnswer && <p className="mt-2 text-xs text-neutral-400" role="status">{t('Play both sounds while driving to unlock your answer. ✓ means heard.')}</p>}
         {choosing ? <div className="source-search-preferences" role="group" aria-label={final ? 'Final round preference' : 'Preference'}>{(motionStep ? ANSWERS.slice(0, 2) : ANSWERS).map(([value, label]) => <button key={value} type="button" className={'control' + (choice === value ? ' selected' : '')} aria-pressed={choice === value} disabled={pending || !canAnswer} onClick={() => void submitChoice(value)}>{motionStep ? t('Prefer {x}', { x: t(motionName(discovery.pair[value === 'A' ? 0 : 1])) }) : t(label)}</button>)}</div>
         : <div className="source-search-preferences"><button type="button" className="control" disabled={!ready} onClick={() => void feedback()}>{t('Next')}</button></div>}
+        {/* Below the buttons, its line always kept (hidden once both are heard): appearing or going, it must not move the answer buttons (misclicks) */}
+        {choosing && sessionReady && <p className="mt-2 text-right text-xs text-neutral-400" role="status" style={{ visibility: canAnswer ? 'hidden' : 'visible' }}>{t('Play both sounds while driving to unlock your answer. ✓ means heard.')}</p>}
         </>}
         {discovery.error && <p role="alert" className="mt-3 text-sm text-red-300">{discovery.error} <button type="button" className="control" disabled={discovery.busy} onClick={() => void onCommand('sourceDiscoveryRetry')}>{t('Retry preparation')}</button></p>}
       </> : null}
