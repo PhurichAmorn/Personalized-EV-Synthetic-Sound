@@ -74,14 +74,19 @@ export class LabPlayer {
     const sim = input === 'simulated'
     const drive = sim ? Array.from({ length: SIMULATED_DRIVE_SECONDS * 20 }, (_, step) => driveRow(simulated(step * .05 - .03))) : null
     const loop = sim && simulated(SIMULATED_DRIVE_SECONDS + 8).speedKmh !== simulated(SIMULATED_DRIVE_SECONDS).speedKmh
-    if (!await command('nativePlay', { voice, settings: nativeSettings(fx, rootHz, mode, travel), volume: this.volume, drive, loop })) throw Error('C++ audio could not start.')
-    if (!current()) { void command('nativeStop'); return false }  // a newer play or a stop came while this one was starting
+    this.starting++
+    try { if (!await command('nativePlay', { voice, settings: nativeSettings(fx, rootHz, mode, travel), volume: this.volume, drive, loop })) throw Error('C++ audio could not start.') }
+    finally { this.starting-- }
+    // A newer play or a stop came while this one was starting. Its stop was already sent after this play (commands run in order), so
+    // nothing more: a stop sent now would land after the newer play and silence it (2026-12-03: switching sounds sometimes stayed silent).
+    if (!current()) return false
     this.playing_ = true; this.candidateId = id; this.input = input; this.mode = mode
     return true as const
   }
+  private starting = 0  // plays sent and not yet answered
   stop() {
     this.request++; this.candidateId = null
-    if (this.playing_) { this.playing_ = false; void this.native?.('nativeStop') }
+    if (this.playing_ || this.starting) { this.playing_ = false; void this.native?.('nativeStop') }
   }
   context() { return { engine: 'cpp', volume: this.volume, candidateId: this.candidateId, input: this.input, style: this.mode, response: 'exponential', spatial: true } }
   close() { this.stop() }

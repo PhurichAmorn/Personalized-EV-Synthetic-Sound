@@ -110,6 +110,9 @@ class GuessBlocks:
             self.diversity_skips = []; self.finalists = []; self.stage = 'discovery'; self.playoff_history = []; self.pair_mode = 'rating'; self.rating = None; self.comment = ''
             self.seed = random.SystemRandom().randrange(2**31); self.rng = random.Random(self.seed)
             self._prepare()
+            # The pool (every allowed sound and its features, ~2 s) is built in the background while the motion pair plays: built on the
+            # answer, it held the backend's thread, so telemetry froze and the C++ sound stuck on the last car state (2026-12-03).
+            self.spaces = {m: self.executor.submit(self._space, m) for m in ((motion,) if motion else ('rise', 'evolving'))}
 
     def heard(self, ident, context=None):
         with self.lock:
@@ -273,7 +276,7 @@ class GuessBlocks:
         self.motion = 'evolving' if won.count('evolving') > won.count('rise') else 'rise'
 
     # ---- sounds
-    def _all_sounds(self):
+    def _all_sounds(self, motion=None):
         """Every sound the safe-area table allows (body x top x partner x level x pitch x brightness step x synth knobs, each distinct sound
         once), as the benchmark's ground truth (sb.pool / tools/benchmark_blocks.py truth()). Scored in full each pair: a finite space this
         small is normally scored in full."""
@@ -282,12 +285,17 @@ class GuessBlocks:
                   for body, top, level, pitch, br in itertools.product(sb.BODIES, sb.TOPS, sb.TOP_LEVELS, range(len(sb.PITCHES)), BRIGHTNESS_GRID)
                   for partner in (None, *sb.PARTNERS.get(top, ())) for knobs in sb.knob_settings(top))
         for s in sounds:
-            r = self._recipe(s)
+            r = self._recipe(s, motion)
             if r and (k := sb.key(r['blocks']) + f"|{r['blocks']['brightness']}") not in seen: seen.add(k); out.append(r)
         return out
 
+    def _space(self, motion):
+        space = self._all_sounds(motion)
+        return space, np.array([self._features(r) for r in space]), [self._id(r) for r in space]
+
     def _build_space(self):
-        self.space = self._all_sounds(); self.X = np.array([self._features(r) for r in self.space]); self.ids = [self._id(r) for r in self.space]
+        future = getattr(self, 'spaces', {}).get(self.motion)
+        self.space, self.X, self.ids = future.result() if future else self._space(self.motion)
 
     def _recipe(self, sound, motion=None):
         """Block sound -> live recipe, or None when the table says it fails the drive check. Brightness becomes the low-pass that the

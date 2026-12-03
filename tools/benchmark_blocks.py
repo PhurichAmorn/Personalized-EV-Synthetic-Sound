@@ -110,7 +110,7 @@ class GuessBoth(Guess):  # trial 2026-11-27: the curve AND one category per leve
 # ---- Pair-choice arms on the Best guess shell (2026-11-27): same model (Bayesian Bradley-Terry over block features), same 15,614 sounds,
 # same shared rules (clearly different, no pair twice); only _pick differs. Names in the report: docs/research/benchmarks/best_guess/benchmark_guess_results.md ----
 class Shell(Guess):
-    def _build_space(self): self.space, self.X, self.ids = _G['truth'], _G['X'], _G['ids']  # built once per process (truth())
+    def _space(self, motion): return _G['truth'], _G['X'], _G['ids']  # built once per process (truth()); sessions start in Rising
     def _diff(self, a):
         """Mean and SD of u(sound) - u(a) for every sound."""
         mean, cov = self._posterior(); D = self.X - self.X[a]; return D @ mean, np.sqrt(np.maximum(np.einsum('ij,jk,ik->i', D, cov, D), 1e-12))
