@@ -42,6 +42,7 @@ Every sound has four layers, large space and no added vibrato. Moody uses fixed 
 `experiment/sound_blocks_table.json` contains measurements made by `tools/sound_map/block_sweep.py` and `block_loudness.py`. It is used as follows:
 
 - **Allowed sounds:** a sound is used only if its table entry passes the Rising drive check. This Rising check is also used for Evolving sessions. With the current table, **15,614 sounds** are allowed for either motion.
+- **Table kept for the study:** the table was checked with an older tool that played the reverb 6 dB too low (fixed in `tools/sound_map/drive.py` on 2026-12-03). A re-check through the C++ player at the correct level reads pulsing slightly higher and would change the pool, so the table is unchanged: every session uses the same sounds and playback gains as P01-P04.
 - **Brightness:** the table is used to set the low-pass filter for each brightness target. The sound records the brightness estimated from the table. The check uses the nearest measured filter point at or above the setting, so the app does not assume that a brighter sound is safe.
 - **Loudness:** playback gain is based on measured loudness, with changes limited to 12 dB in either direction.
 - **Unmeasured combinations:** these use the closest measured entry, so their checks, brightness, loudness and differences are estimates.

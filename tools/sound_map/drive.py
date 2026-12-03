@@ -28,9 +28,11 @@ LIBRARY_FX = {'size': 2.5, 'follow': 1}  # as the listening page plays library s
 
 
 def convolver(ir):
-    """WebAudio ConvolverNode normalisation (spec: calculateNormalizationScale) for a stereo impulse."""
+    """WebAudio ConvolverNode normalisation (spec: calculateNormalizationScale) for a stereo impulse.
+    The spec's extra 0.5 is for 4-channel impulses only; until 2026-12-03 it was applied here too, so tables built before
+    then measured reverb 6 dB below what the app plays (matches audio/stem_player.cpp room() and Chrome)."""
     power = max(np.sqrt(np.sum(ir ** 2) / ir.size), .000125)
-    return ir * (.00125 / power * 44100 / FS * .5)
+    return ir * (.00125 / power * 44100 / FS)
 
 
 def worst(values, times):
