@@ -189,7 +189,7 @@ class GuessBlocks:
         data['repeats'] = []
         liked = {i for r in rows[self.motion_pairs:] for i in ([r['winner']] if r['winner'] else r['pair'] if r['choice'] == 'good' else [])}
         data['liked'] = [{'id': i, 'sound': self._sound(i), 'label': self.candidates[i]['label']} for i in liked]
-        data['table'] = {'checked': bool(self.table), 'created': (self.table or {}).get('created')}
+        data['table'] = {'checked': bool(self.table), 'created': (self.table or {}).get('created'), 'updated': (self.table or {}).get('updated')}
         first = rows[self.motion_pairs:][:1]
         data['evaluation'] = {'baseline': self.baseline(), 'baseline_by': ('driver' if first[0]['winner'] else 'random') if first else None, 'final': self.finalists[0] if self.finalists else None}
         data['note'] = ('Best guess vs might-be-better (2026-11-27). Pair 1 Rising vs Evolving on the Glass start (Both good or Neither keep Rising). '
