@@ -109,7 +109,7 @@ export default function Dashboard({ state, error, onCommand, onPersonalize, onTr
   }, [customizerOpen])
   const connected = !!state.controllerName
   const startVehicleFromButton = async () => {
-    if (!state.running) { car.stop(); playWelcome() }  // welcome choir on the click itself, not after the backend answers
+    if (!state.running) { car.stop(); playWelcome(onCommand) }  // welcome choir sent on the click itself, before the start command
     await onCommand('toggle')
   }
   const status = state.soundSweepActive ? 'AUDIO DEBUG' : state.starting ? 'STARTING' : state.running ? 'READY' : 'STANDBY'

@@ -11,7 +11,7 @@ try:
 except ImportError as exc:
     raise ImportError('Native audio extension is required; run ./launch.sh to build it.') from exc
 
-if not hasattr(_native_dsp, 'LivePlayer'):
+if not hasattr(_native_dsp, 'welcome_choir'):
     raise ImportError('Native audio extension is outdated; run ./launch.sh to rebuild it.')
 
 # Reuse sounddevice's bundled PortAudio without initializing a second client.
@@ -47,6 +47,7 @@ drive_targets = _native_dsp.drive_targets
 LivePlayer = _native_dsp.LivePlayer
 voice_stems = _native_dsp.voice_stems
 stem_player = _native_dsp.stem_player
+welcome_choir = _native_dsp.welcome_choir
 smooth_curve = _native_dsp.smooth_curve
 PROFILES = _native_dsp.profiles()
 DEBUG_THEMES = _native_dsp.debug_themes()

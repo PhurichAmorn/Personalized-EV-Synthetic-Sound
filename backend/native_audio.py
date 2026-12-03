@@ -96,6 +96,14 @@ class NativeAudio:
             return {}
         if name == 'nativeScope':
             return self._scope()
+        if name == 'nativeWelcome':  # the start-up choir, on the same output as the car's sound
+            if self.player is None:
+                self.player = LivePlayer()
+            try:
+                self.player.welcome(_volume(payload))
+            except RuntimeError as exc:
+                raise ValueError(f'C++ audio output failed: {exc}') from exc
+            return {}
         raise ValueError('Unknown native audio command')
 
     @staticmethod

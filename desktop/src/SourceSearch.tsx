@@ -113,7 +113,7 @@ export default function SourceSearch({ hidden, discovery, onCommand, onContext, 
   const [newSession, setNewSession] = useState(false)  // after a finished session only New session shows; clicking it brings back the search list
   const begin = async () => {
     setNewSession(false); setSessionStarting(true); setError('')
-    onStop(); if (!running) playWelcome()  // the session starts the car too: same welcome as the START button
+    onStop(); if (!running) playWelcome(onCommand)  // the session starts the car too: same welcome as the START button
     try {
       const vehicle = await onCommand('vehicleStart') as { running?: boolean; starting?: boolean } | null
       if (vehicle ? (!vehicle.running && !vehicle.starting) : !running) return

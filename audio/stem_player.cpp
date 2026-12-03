@@ -108,6 +108,10 @@ struct Biquad {
         const double w = 2 * kPi * hz / fs, alpha = std::sin(w) / (2 * q), c = std::cos(w);
         set((1 - c) / 2, 1 - c, (1 - c) / 2, 1 + alpha, -2 * c, 1 - alpha);
     }
+    void highpass(double hz, double q, double fs) {
+        const double w = 2 * kPi * hz / fs, alpha = std::sin(w) / (2 * q), c = std::cos(w);
+        set((1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + alpha, -2 * c, 1 - alpha);
+    }
     double process(double x, int channel) {
         auto& s = state[channel];
         const double y = b0 * x + b1 * s[0] + b2 * s[1] - a1 * s[2] - a2 * s[3];
@@ -339,6 +343,73 @@ Targets drive_targets(const Input& in, const Sound& s, double previous_drive_gai
     return t;
 }
 
+// The start-up welcome choir, rendered once at the output rate (port of desktop/src/legacy/welcomeSound.ts, the Web Audio original):
+// a Dmaj9 chord, 4 detuned and panned singers per note with vibrato, entering low to high over 0.2 s; peak 1.2 kHz, low-pass
+// 5.5 kHz, quiet breath noise above 7 kHz, a 0.7 s exponential swell, release by 2.2 s, then dry 0.45 + 2.5 s hall 0.9.
+std::vector<float> welcome_choir(double fs, double volume) {
+    const double release = 2.2, stop = release + .05;
+    const long frames = js_round(5 * fs), padded = (frames + kBlock - 1) / kBlock * kBlock;
+    // The voice's periodic wave: harmonics 1/n^1.3, normalised to peak 1 as a Web Audio PeriodicWave is.
+    constexpr int kTable = 8192;
+    std::vector<double> wave(kTable + 1);
+    double peak = 0;
+    for (int i = 0; i < kTable; i++) {
+        for (int n = 1; n <= 12; n++) wave[i] += std::sin(2 * kPi * n * i / kTable) / std::pow(n, 1.3);
+        peak = std::max(peak, std::abs(wave[i]));
+    }
+    for (auto& v : wave) v /= peak;
+    wave[kTable] = wave[0];
+    const double chord[][2] = {{146.8, .55}, {220, .3}, {293.7, .5}, {370, .3}, {440, .4}, {587.3, 1}, {740, .65}, {880, .55}, {1109, .3}, {1174.7, .45}, {1318.5, .25}};
+    const double singers[][2] = {{-30, -.9}, {-12, -.35}, {10, .35}, {28, .9}};  // detune cents, pan
+    const int notes = sizeof(chord) / sizeof(chord[0]);
+    std::array<std::vector<double>, 2> bus{std::vector<double>(padded), std::vector<double>(padded)};
+    const long end = js_round(stop * fs);
+    for (int k = 0; k < notes; k++) {
+        const double hz = chord[k][0], level = chord[k][1] / 4, enter = .2 * k / (notes - 1);
+        for (const auto& singer : singers) {
+            const double cents = singer[0] + (k % 3 - 1) * 3, ratio = std::pow(2, cents / 1200);
+            const double vib_hz = 4.8 + (singer[0] + 30) / 60, vib_depth = hz * .003;
+            const double x = (singer[1] + 1) / 2, left = std::cos(x * kPi / 2), right = std::sin(x * kPi / 2);  // equal-power pan
+            double phase = 0;
+            for (long n = js_round(enter * fs); n < end; n++) {
+                const double t = n / fs - enter;
+                const double gain = level * std::min(1., t / .25);
+                const double position = phase * kTable;
+                const int i = static_cast<int>(position);
+                const double value = (wave[i] + (wave[i + 1] - wave[i]) * (position - i)) * gain;
+                bus[0][n] += value * left;
+                bus[1][n] += value * right;
+                phase += (hz + vib_depth * std::sin(2 * kPi * vib_hz * t)) * ratio / fs;
+                phase -= std::floor(phase);
+            }
+        }
+    }
+    Biquad presence, soft, air;
+    presence.peak(1200, 5, 1, fs);
+    soft.lowpass(5500, std::pow(10, .5 / 20), fs);  // Web Audio low- and high-pass Q is in dB
+    air.highpass(7000, std::pow(10, 1. / 20), fs);
+    std::uint32_t seed = 7;
+    for (long n = 0; n < padded; n++) {
+        const double t = n / fs;
+        double breath = 0;
+        if (n < end) { seed = seed * 1664525u + 1013904223u; breath = air.process(seed / 4294967296. * 2 - 1, 0) * .08; }
+        // Swell from -60 dB to full by 0.7 s, hold to 1.3 s, exponential release to 0.0001 at 2.2 s.
+        const double envelope = t < .7 ? volume * .001 * std::pow(1000., t / .7) : t < 1.3 ? volume
+                              : t < release ? volume * std::pow(.0001 / volume, (t - 1.3) / (release - 1.3)) : .0001;
+        for (int c = 0; c < 2; c++) bus[c][n] = (soft.process(presence.process(bus[c][n], c), c) + breath) * envelope;
+    }
+    Convolver hall(room(fs, 2.5));
+    std::array<std::vector<double>, 2> in{std::vector<double>(kBlock), std::vector<double>(kBlock)}, wet = in;
+    std::vector<float> out(frames * 2);
+    for (long start = 0; start < padded; start += kBlock) {
+        for (int c = 0; c < 2; c++) std::copy_n(bus[c].begin() + start, kBlock, in[c].begin());
+        hall.process(in, wet);
+        for (long i = 0; i < kBlock && start + i < frames; i++)
+            for (int c = 0; c < 2; c++) out[(start + i) * 2 + c] = static_cast<float>(in[c][i] * .45 + wet[c][i] * .9);
+    }
+    return out;
+}
+
 // One playing sound: three players -> levels -> 12 ms delay -> low-pass -> drive level -> dry + reverb -> master.
 class Rig {
 public:
@@ -465,6 +536,18 @@ public:
         }
         if (device) output_.start(*device, [this](float* out, unsigned long frames, int channels) { fill(out, frames, channels); });
     }
+    // The welcome choir, mixed on top of whatever plays (the car's sound starts under it).
+    void welcome(double volume, bool open) {
+        std::optional<evsound::OutputDevice> device;
+        if (open && !output_.opened()) { device = evsound::Output::default_device(); fs_ = device->sample_rate; }
+        std::vector<float> choir = welcome_choir(fs_, volume);
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            choir.swap(chime_);  // the old choir is freed here, not on the audio thread
+            chime_index_ = 0;
+        }
+        if (device) output_.start(*device, [this](float* out, unsigned long frames, int channels) { fill(out, frames, channels); });
+    }
     void stop() { std::lock_guard<std::mutex> lock(mutex_); retire(); }
     void set_volume(double volume) { std::lock_guard<std::mutex> lock(mutex_); if (current_) current_->set_volume(volume); }
     void set_input(const Input& input) {
@@ -497,7 +580,8 @@ public:
         std::lock_guard<std::mutex> lock(mutex_);
         for (unsigned long f = 0; f < frames; f++) {
             if (pending_ == kBlock) { render_block(); pending_ = 0; }
-            const float l = static_cast<float>(left_[pending_]), r = static_cast<float>(right_[pending_]);
+            float l = static_cast<float>(left_[pending_]), r = static_cast<float>(right_[pending_]);
+            if (chime_index_ < chime_.size()) { l += chime_[chime_index_]; r += chime_[chime_index_ + 1]; chime_index_ += 2; }
             scope_[scope_index_] = .5f * (l + r); scope_index_ = (scope_index_ + 1) % kScope;
             if (channels == 1) out[f] = .5f * (l + r);
             else { out[f * channels] = l; out[f * channels + 1] = r; for (int c = 2; c < channels; c++) out[f * channels + c] = 0; }
@@ -524,6 +608,8 @@ private:
     std::vector<std::unique_ptr<Rig>> fading_, finished_;
     std::array<double, kBlock> left_{}, right_{};
     int pending_ = kBlock;
+    std::vector<float> chime_;  // welcome choir, interleaved stereo
+    std::size_t chime_index_ = 0;
     static constexpr std::size_t kScope = 4096;
     std::array<float, kScope> scope_{};
     std::size_t scope_index_ = 0;
@@ -609,6 +695,11 @@ double optional(py::object v) { return v.is_none() ? kNone : v.cast<double>(); }
 void bind_stem_player(py::module_& m) {
     m.def("render_drive", &render_drive, py::arg("stems"), py::arg("inputs"), py::arg("sample_rate"), py::arg("seconds"), py::arg("settings"), py::arg("volume"), py::arg("check") = false);
     m.def("stem_player", &player);
+    m.def("welcome_choir", [](double fs, double volume) {
+        if (!(fs >= 8000 && fs <= 192000)) throw py::value_error("Sample rate out of range.");
+        const auto out = welcome_choir(fs, std::clamp(volume, 0., 1.));
+        return py::array_t<float>({static_cast<py::ssize_t>(out.size() / 2), static_cast<py::ssize_t>(2)}, out.data());
+    });
     m.def("drive_targets", [](std::vector<double> row, py::dict settings, double previous, bool stale) {
         if (row.size() != 11) throw py::value_error("Expected 11 input values.");
         Input in = read_input(row.data());
@@ -630,6 +721,8 @@ void bind_stem_player(py::module_& m) {
             py::gil_scoped_release release;
             p.play(data, static_cast<long>(stems.shape(2)), sound, std::clamp(volume, 0., 1.), open, std::move(rows), loop);
         }, py::arg("stems"), py::arg("settings"), py::arg("volume"), py::arg("open") = true, py::arg("drive") = py::none(), py::arg("loop") = false)
+        .def("welcome", [](LivePlayer& p, double volume, bool open) { p.welcome(std::clamp(volume, 0., 1.), open); },
+             py::arg("volume"), py::arg("open") = true, py::call_guard<py::gil_scoped_release>())
         .def("stop", &LivePlayer::stop)
         .def("set_volume", [](LivePlayer& p, double v) { p.set_volume(std::clamp(v, 0., 1.)); })
         .def("set_input", [](LivePlayer& p, bool running, bool starting, double speed, double throttle, py::object brake, py::object motor_load,

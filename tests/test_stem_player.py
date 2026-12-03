@@ -10,7 +10,7 @@ from unittest.mock import Mock
 
 import numpy as np
 
-from audio import LivePlayer, drive_targets, render_drive, stem_player, voice_stems
+from audio import LivePlayer, drive_targets, render_drive, stem_player, voice_stems, welcome_choir
 from backend.native_audio import NativeAudio
 LOOP_FRAMES = 48000 * 5
 
@@ -152,6 +152,13 @@ class StemPlayerTest(unittest.TestCase):
         self.assertEqual(np.abs(player._pull(4096)).max(), 0)
         player.play(stems(), SOUND, .7, open=False)  # plays again after a device change
         self.assertGreater(np.abs(player._pull(48000)).max(), .01)
+
+    def test_welcome_choir_plays_once_on_top(self):
+        player = LivePlayer()
+        player._use_rate(48000)
+        player.welcome(.11, open=False)
+        np.testing.assert_allclose(player._pull(240000), welcome_choir(48000, .11), atol=1e-7)  # alone: exactly the choir
+        self.assertEqual(np.abs(player._pull(4800)).max(), 0)  # once, then silent
 
     def test_backend_resumes_after_device_change(self):
         audio = NativeAudio(Mock())
