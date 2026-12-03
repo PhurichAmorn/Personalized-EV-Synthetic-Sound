@@ -192,7 +192,7 @@ struct FFT {
     std::vector<std::complex<double>> twiddle;
     std::vector<std::size_t> reverse;
     explicit FFT(std::size_t size) : n(size), twiddle(size / 2), reverse(size) {
-        for (std::size_t k = 0; k < n / 2; k++) twiddle[k] = std::polar(1., -2 * kPi * k / n);
+        for (std::size_t k = 0; k < n / 2; k++) { const double a = -2 * kPi * static_cast<double>(k) / static_cast<double>(n); twiddle[k] = std::complex<double>(std::cos(a), std::sin(a)); }
         for (std::size_t i = 0, j = 0; i < n; i++) {
             reverse[i] = j;
             std::size_t bit = n >> 1;
@@ -206,7 +206,8 @@ struct FFT {
             const std::size_t stride = n / len;
             for (std::size_t i = 0; i < n; i += len)
                 for (std::size_t k = 0; k < len / 2; k++) {
-                    const auto w = inverse ? std::conj(twiddle[k * stride]) : twiddle[k * stride];
+                    const std::complex<double> t = twiddle[k * stride];
+                    const std::complex<double> w(t.real(), inverse ? -t.imag() : t.imag());  // conjugate when inverse
                     const auto u = x[i + k], v = x[i + k + len / 2] * w;
                     x[i + k] = u + v;
                     x[i + k + len / 2] = u - v;
@@ -247,7 +248,8 @@ struct Convolver {
     std::size_t parts, head = 0;
     std::array<std::vector<std::complex<double>>, 2> filter, history;
     std::array<std::vector<double>, 2> last{std::vector<double>(B), std::vector<double>(B)};
-    std::vector<std::complex<double>> buffer = std::vector<std::complex<double>>(N), sum = std::vector<std::complex<double>>(K);
+    std::vector<std::complex<double>> buffer = std::vector<std::complex<double>>(N);  // one declaration each: MSVC 14.41 lost
+    std::vector<std::complex<double>> sum = std::vector<std::complex<double>>(K);  // the second one of a combined pair (C2065)
 
     explicit Convolver(const std::array<std::vector<double>, 2>& impulse) : parts(std::max<std::size_t>(1, (impulse[0].size() + B - 1) / B)) {
         for (int c = 0; c < 2; c++) {
@@ -274,7 +276,7 @@ struct Convolver {
                 for (std::size_t k = 0; k < K; k++) sum[k] += x[k] * h[k];
             }
             for (std::size_t k = 0; k < K; k++) buffer[k] = sum[k];
-            for (std::size_t k = 1; k < B; k++) buffer[N - k] = std::conj(sum[k]);
+            for (std::size_t k = 1; k < B; k++) buffer[N - k] = std::complex<double>(sum[k].real(), -sum[k].imag());  // conjugate (older MSVC lacks a usable std::conj)
             fft.run(buffer, true);
             for (std::size_t i = 0; i < B; i++) out[c][i] = buffer[B + i].real();
         }
@@ -399,7 +401,8 @@ std::vector<float> welcome_choir(double fs, double volume) {
         for (int c = 0; c < 2; c++) bus[c][n] = (soft.process(presence.process(bus[c][n], c), c) + breath) * envelope;
     }
     Convolver hall(room(fs, 2.5));
-    std::array<std::vector<double>, 2> in{std::vector<double>(kBlock), std::vector<double>(kBlock)}, wet = in;
+    std::array<std::vector<double>, 2> in{std::vector<double>(kBlock), std::vector<double>(kBlock)};
+    std::array<std::vector<double>, 2> wet = in;
     std::vector<float> out(frames * 2);
     for (long start = 0; start < padded; start += kBlock) {
         for (int c = 0; c < 2; c++) std::copy_n(bus[c].begin() + start, kBlock, in[c].begin());
