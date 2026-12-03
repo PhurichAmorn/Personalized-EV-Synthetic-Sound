@@ -192,7 +192,7 @@ struct FFT {
     std::vector<std::complex<double>> twiddle;
     std::vector<std::size_t> reverse;
     explicit FFT(std::size_t size) : n(size), twiddle(size / 2), reverse(size) {
-        for (std::size_t k = 0; k < n / 2; k++) twiddle[k] = std::polar(1., -2 * kPi * k / n);
+        for (std::size_t k = 0; k < n / 2; k++) { const double a = -2 * kPi * static_cast<double>(k) / static_cast<double>(n); twiddle[k] = std::complex<double>(std::cos(a), std::sin(a)); }
         for (std::size_t i = 0, j = 0; i < n; i++) {
             reverse[i] = j;
             std::size_t bit = n >> 1;
@@ -206,7 +206,7 @@ struct FFT {
             const std::size_t stride = n / len;
             for (std::size_t i = 0; i < n; i += len)
                 for (std::size_t k = 0; k < len / 2; k++) {
-                    const auto w = inverse ? std::conj(twiddle[k * stride]) : twiddle[k * stride];
+                    const std::complex<double> t = twiddle[k * stride], w(t.real(), inverse ? -t.imag() : t.imag());  // conjugate when inverse
                     const auto u = x[i + k], v = x[i + k + len / 2] * w;
                     x[i + k] = u + v;
                     x[i + k + len / 2] = u - v;
@@ -274,7 +274,7 @@ struct Convolver {
                 for (std::size_t k = 0; k < K; k++) sum[k] += x[k] * h[k];
             }
             for (std::size_t k = 0; k < K; k++) buffer[k] = sum[k];
-            for (std::size_t k = 1; k < B; k++) buffer[N - k] = std::conj(sum[k]);
+            for (std::size_t k = 1; k < B; k++) buffer[N - k] = std::complex<double>(sum[k].real(), -sum[k].imag());  // conjugate (older MSVC lacks a usable std::conj)
             fft.run(buffer, true);
             for (std::size_t i = 0; i < B; i++) out[c][i] = buffer[B + i].real();
         }
