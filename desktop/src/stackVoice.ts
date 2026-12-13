@@ -53,22 +53,25 @@ const grid = (hz: number) => Math.round(hz * 5) / 5
 const rand = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
 
 /** A loop moved up by `octaves` whole octaves: periodic low-pass (two passes, so the filter has settled), keep every 2^n-th sample, tile. */
-function octaveUp(x: Float32Array, octaves: number) {
+function octaveUp(x: Float32Array, octaves: number, fs = FS) {
   if (octaves <= 0) return x
-  const n = 2 ** octaves, a = 1 - Math.exp(-2 * Math.PI * (FS * .4 / n) / FS), y = new Float32Array(x.length)
+  const n = 2 ** octaves, a = 1 - Math.exp(-2 * Math.PI * (fs * .4 / n) / fs), y = new Float32Array(x.length)
   let s1 = 0, s2 = 0, s3 = 0, s4 = 0
   for (let pass = 0; pass < 2; pass++) for (let i = 0; i < x.length; i++) { s1 += a * (x[i] - s1); s2 += a * (s1 - s2); s3 += a * (s2 - s3); s4 += a * (s3 - s4); y[i] = s4 }
   return Float32Array.from(x, (_, i) => y[(i * n) % x.length])
 }
+const baseCache = new Map<string, Float32Array[]>()  // diagram only (layerWaves): the upper layers of a sound share one source
 /** Source built at hz / 2^m inside [lo, hi], then moved up m octaves; null if hz is below the source's range. */
-function inRange(hz: number, lo: number, hi: number, build: (base: number) => Float32Array[]) {
+function inRange(hz: number, lo: number, hi: number, build: (base: number) => Float32Array[], fs = FS, key = '') {
   let m = 0; while (hz / 2 ** m > hi) m++
   if (hz / 2 ** m < lo) return null
-  return build(grid(hz / 2 ** m)).map(c => octaveUp(c, m))
+  const base = grid(hz / 2 ** m), id = key && `${key}|${base}`, made = baseCache.get(id) ?? build(base)
+  if (id) { if (baseCache.size > 60) baseCache.clear(); baseCache.set(id, made) }
+  return made.map(c => octaveUp(c, m, fs))
 }
 const sum3 = (stems: Float32Array[][]) => [0, 1].map(c => Float32Array.from(stems[0][c], (v, i) => v + stems[1][c][i] + stems[2][c][i]))
 /** Textures 4-11 as a stereo loop at hz, or null (fall back to strings). */
-function texture(t: number, hz: number, p: StackParams, k: number): Float32Array[] | null {
+function texture(t: number, hz: number, p: StackParams, k: number, fs = FS): Float32Array[] | null {
   if (t === 4) {  // sparkle: short glass pings at seeded moments, each fading fast; wrapped, so the loop stays seamless. Kept as heard
     // (2026-11-18); the clicky ones are dropped by the stricter pulsing limit instead
     const out = [new Float32Array(FRAMES), new Float32Array(FRAMES)], r = rand(1000 + k * 77 + Math.round(p.seed)), count = Math.round(p.twinkle ?? 8)
@@ -90,13 +93,14 @@ function texture(t: number, hz: number, p: StackParams, k: number): Float32Array
     }
     return out
   }
+  const key = fs === FS ? '' : JSON.stringify([t, t === 10 ? p.plain : t === 11 ? p.blocks : 0])  // playback always builds fresh
   if (FAMILY[t]) {
     const [family, register] = FAMILY[t], ref = 174.8 * register
-    return inRange(hz, ref * .4, ref * 2, base => sum3(createSourceStems({ ...DEFAULT_SOURCE_CONTROLS, ensemble: 0, movement: 0 }, FS, family, { rootRatio: base / ref })))
+    return inRange(hz, ref * .4, ref * 2, base => sum3(createSourceStems({ ...DEFAULT_SOURCE_CONTROLS, ensemble: 0, movement: 0 }, fs, family, { rootRatio: base / ref })), fs, key)
   }
-  if (t === 10) return inRange(hz, 40, 350, base => sum3(createPlainVoices({ ...EXTRAS_OFF, air: 0, ...(p.plain ?? {}), detune: 0, rootHz: base } as PlainParams)))
+  if (t === 10) return inRange(hz, 40, 350, base => sum3(createPlainVoices({ ...EXTRAS_OFF, air: 0, ...(p.plain ?? {}), detune: 0, rootHz: base } as PlainParams, fs)), fs, key)
   if (t === 11 && p.blocks) return inRange(hz, 174.8 * .4, 174.8 * 2, base => sum3(renderRecipe({ version: 1, seed: 0, layers: [{ role: 'foundation', method: 'blocks', gain: 1,
-    shape: { ...p.blocks!.shape, rootRatio: base / 174.8 }, controls: { ...p.blocks!.controls, ensemble: 0, movement: 0 } }] })))
+    shape: { ...p.blocks!.shape, rootRatio: base / 174.8 }, controls: { ...p.blocks!.controls, ensemble: 0, movement: 0 } }] }, fs)), fs, key)
   return null
 }
 
@@ -137,3 +141,21 @@ export function stackStems(p: StackParams): Float32Array[][] {
 
 /** The fixed after-player stage (granular-processor EngineStage config fields). */
 export const stackStage = (p: StackParams) => ({ resonances: [[p.peakHz, p.peakDb, .8]] as [number, number, number][], lowpassHz: p.cutoff, lowpassFollow: true })  // follow: the low-pass moves with pitch; fixed, rising octave layers sounded stalled (2026-11-18)
+
+const WAVE_FS = 16000
+/** A short piece of each layer on its own at the level it has in the mix, for the Sound Lab diagram (not for playback): the same textures at
+ * 16 kHz, without the slow swell. ponytail: an ensemble layer (Moody) shows one clean copy, and sparkle / air (no block uses them) draw as strings. */
+export function layerWaves(p: StackParams, seconds: number): { rate: number; waves: Float32Array[] } {
+  const frames = Math.round(WAVE_FS * seconds)
+  const waves = Array.from({ length: p.layers }, (_, k) => {
+    const hz = grid(p.rootHz * 2 ** k), level = p.fall ** k, t = Math.round(p.timbres[k] ?? 0)
+    const loop = t >= TIMBRES.length && t !== 4 && t !== 5 ? texture(t, hz, p, k, WAVE_FS)?.[0] : null
+    if (loop) {  // as loud as a plain layer, as stackStems does
+      const rms = Math.sqrt(loop.reduce((sum, v) => sum + v * v, 0) / loop.length) || 1
+      return loop.slice(0, frames).map(v => v * level / Math.SQRT2 / rms)
+    }
+    const partials = TIMBRES[t < TIMBRES.length ? t : 1]
+    return Float32Array.from({ length: frames }, (_, i) => level * partials.reduce((sum, [h, a], j) => sum + a * Math.sin(2 * Math.PI * (grid(hz * h) * i / WAVE_FS + k * .43 + j * .17)), 0))
+  })
+  return { rate: WAVE_FS, waves }
+}

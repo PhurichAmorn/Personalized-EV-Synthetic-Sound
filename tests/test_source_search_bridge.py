@@ -58,3 +58,19 @@ class BlockBuilderTest(unittest.TestCase):
     def test_partner_not_allowed_for_the_top_is_dropped(self):
         built=self.bridge._block_build({'blocks':{'top':'electric','partner':'glass'}})
         self.assertIsNone(built['recipe']['blocks']['partner'])
+
+    def test_blocked_sound_returns_its_layers_for_the_diagram_but_no_recipe(self):
+        built=self.bridge._block_build({'blocks':{'body':'blocks','top':'moody','pitch':0}})
+        self.assertIn('error',built);self.assertNotIn('recipe',built);self.assertEqual(built['stack']['layers'],4)
+
+    def test_brightness_shifts_to_the_nearest_step_that_passes(self):
+        built=self.bridge._block_build({'blocks':{'top':'glass','partner':'moody','level':'strong','pitch':0,'brightness':.25}})
+        steps=built['available']['brightness']
+        self.assertNotIn(.25,steps);self.assertEqual(built['brightness'],min(steps));self.assertIn('recipe',built)
+
+    def test_every_option_offered_builds_a_sound(self):
+        for start in ({'top':'moody'},{'body':'blocks','top':'synth','chord':'on'},{'top':'glass','partner':'moody','level':'strong'}):
+            available=self.bridge._block_build({'blocks':start})['available']
+            for field,values in available.items():
+                for value in values:self.assertIn('recipe',self.bridge._block_build({'blocks':{**start,field:value}}),(start,field,value))
+        self.assertNotIn('blocks',self.bridge._block_build({'blocks':{'top':'moody','pitch':0}})['available']['body'])

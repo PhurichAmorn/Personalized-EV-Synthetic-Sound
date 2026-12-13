@@ -90,6 +90,24 @@ class DesktopBridge:
             self._block_summary_cache = sb.summary(table) if table else {'error': 'No safe-area table yet (tools/sound_map/block_sweep.py), so the count is not available.'}
         return self._block_summary_cache
 
+    @staticmethod
+    def _block_brightness(table, sound):
+        """The brightness steps at which this block sound passes the drive check (the same rule as _recipe)."""
+        from experiment import sound_blocks as sb
+        if not table: return list(sb.BRIGHT_GRID)
+        if sound['partner'] not in sb.PARTNERS.get(sound['top'], ()): sound = {**sound, 'partner': None}
+        entry = sb.nearest_entry(table, sound)
+        return [b for b in sb.BRIGHT_GRID if sb.safe(entry, sb.cutoff_for(entry, b))]
+
+    def _block_available(self, table, sound):
+        """Per block, the options that work with the other chosen blocks; Sound Lab greys out the rest. An option works if any brightness
+        passes, because the brightness then shifts to the nearest one that does."""
+        from experiment import sound_blocks as sb
+        options = {'body': list(sb.BODIES), 'top': list(sb.TOPS), 'partner': [None, *sb.PARTNERS.get(sound['top'], ())], 'level': list(sb.TOP_LEVELS),
+                   'pitch': list(range(len(sb.PITCHES))), 'buzz': list(sb.BUZZ_STEPS), 'chord': list(sb.CHORDS), 'bell': [False, True], 'vowel': [False, True]}
+        return {'brightness': self._block_brightness(table, sound),
+                **{field: [v for v in values if self._block_brightness(table, {**sound, field: v})] for field, values in options.items()}}
+
     def _block_build(self, payload):
         """One block sound -> the live recipe the session would play (same _recipe: safe-area table, brightness to low-pass, loudness gain), or an error."""
         from experiment import sound_blocks as sb
@@ -99,8 +117,15 @@ class DesktopBridge:
         if sound['partner'] and sound['partner'] not in sb.PARTNERS.get(sound['top'], ()):sound['partner'] = None
         g = self.searches['blocks-guess']
         if g.table is None: g.table = sb.load_table(g.table_path)  # the session loads it at start; Sound Lab needs it before any session
+        available = self._block_available(g.table, sound); target = sound['brightness']
         recipe = g._recipe(sound, motion)
-        return {'recipe': recipe} if recipe else {'error': 'This combination fails the safe-area drive check at this brightness, so a session would never play it. Lower the brightness or change a block.'}
+        if not recipe and available['brightness']:  # only the brightness fails: shift to the nearest one that passes
+            target = min(available['brightness'], key=lambda b: abs(b - target))
+            recipe = g._recipe({**sound, 'brightness': target}, motion)
+        if recipe: return {'recipe': recipe, 'brightness': target, 'available': available}
+        entry = sb.nearest_entry(g.table, sound)  # blocked: its layers are sent for the diagram only, without a recipe, so it cannot be played
+        stack = sb.build(sound, sb.cutoff_for(entry, sound['brightness']))[0]['stack']
+        return {'stack': stack, 'available': available, 'error': 'This combination fails the safe-area drive check at every brightness, so a session would never play it. Change a block.'}
 
     @staticmethod
     def _text(payload, key):

@@ -614,6 +614,22 @@ select.control option { background: #1b1b1b; color: #f6f6f6; }
 .lab-scopes .lab-scope canvas { height: 84px; }
 @media (max-width: 800px) { .lab-scopes { grid-template-columns: 1fr; } .lab-scopes .lab-scope canvas { height: 56px; } .lab-fixed { margin: -16px -16px 0; padding: 0 16px 8px; } }
 .lab-builder { padding-top: 18px; }
+/* How the blocks combine: colour marks where a wave comes from (body, top, second texture); every lane is also named. */
+.lab .block-diagram { min-height: 200px; margin: 10px 0 16px; overflow-x: auto; }
+.lab .block-diagram svg { min-width: 820px; border-radius: 8px; }
+.lab .block-diagram text { fill: #a8a8a8; font: 14px var(--font-body); text-anchor: start; }
+.lab .block-diagram text.name { fill: var(--fg); font-size: 19px; font-weight: 600; }
+.lab .block-diagram text.value { fill: #d8d8d8; text-anchor: end; font-variant-numeric: tabular-nums; }
+.block-diagram .body { --layer: #d9733f; } .block-diagram .top { --layer: #4a90e2; } .block-diagram .second { --layer: #c565b5; }
+.block-diagram line { stroke: #333; }
+.lab .block-diagram .wave { stroke: var(--layer, var(--fg)); stroke-width: 2; stroke-linejoin: round; }
+.lab .block-diagram .blocked { stroke: #ffa8a8; stroke-dasharray: 5 4; }
+.lab .block-diagram .flow { stroke: var(--layer); stroke-linecap: round; opacity: .55; transition: stroke-width .25s ease; }
+.lab .block-diagram .link { stroke: #6f6f6f; stroke-width: 2; }
+.lab .block-diagram .plus { stroke: #101010; stroke-width: 2.5; } .block-diagram circle { fill: var(--fg); }
+.lab .block-diagram .passed { fill: #3a3a3a; stroke: none; }
+.lab .block-diagram figcaption { margin-top: 6px; color: var(--muted); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .lab .block-diagram .flow { transition: none; } }
 .lab-build-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 4px 24px; margin-top: 8px; }
 
 .chooser-lang { position: absolute; top: 14px; right: 16px; }  /* top right corner: it no longer takes a row, so the landing page does not scroll */

@@ -7,11 +7,13 @@ import { isLiveRecipe, liveSound, type LiveRecipe } from './levels'
 import { nativeVoice } from './nativeAudio'
 import { simulatedDrive, SIMULATED_DRIVE_SECONDS } from './simulatedDrive'
 import { drawColumn } from './OverlayGraphs'
+import BlockDiagram from './BlockDiagram'
+import type { StackParams } from './stackVoice'
 
 type Blocks = Record<string, string | number | boolean | null>
 type Options = { bodies: string[]; tops: string[]; partners: Record<string, string[]>; levels: string[]; pitches: number[]; buzz: number[]; brightness: number[]; names: Record<string, string>; default: Blocks; synthTops: string[] }
 type Summary = { error?: string; parameters: [string, number, string][]; free: number; valid: number; safe: number; distinct: number; tops: { top: string; partners: number; knobs: number; valid: number; safe: number; distinct: number }[] }
-type Built = { recipe?: LiveRecipe & { label?: string; blocks?: Blocks; checked?: boolean }; error?: string }
+type Built = { recipe?: LiveRecipe & { label?: string; blocks?: Blocks; checked?: boolean }; error?: string; stack?: StackParams; brightness?: number; available?: Record<string, unknown[]> }
 type WinnerItem = { session: string; created?: string; label: string; recipe?: unknown; id?: string }
 const BUZZ_NAMES = ['Off', 'Some', 'Strong']  // the session only offers Off and Strong (options.buzz)
 
@@ -147,7 +149,12 @@ export default function SoundLab({ state, onCommand, onStart, stopToken }: { sta
   }
 
   const recipe = built.recipe ?? null
+  const voice = recipe && 'voice' in recipe ? recipe.voice : undefined, stack = voice?.kind === 'stack' ? voice.stack : built.stack  // built.stack: a blocked sound, drawn but never played
   const soundId = 'lab-build-' + (built.recipe?.label ?? '')
+  // Greyed out: this option fails the drive check with the other chosen blocks (the current choice is never greyed, so it stays readable).
+  const off = (field: string, value: unknown) => blocks[field] !== value && !!built.available && !built.available[field]?.includes(value)
+  const asked = +(blocks.brightness ?? .5), brightness = built.available?.brightness.length && built.brightness !== undefined && options?.brightness.includes(asked) && !built.available.brightness.includes(asked) ? built.brightness : asked  // shifted when the asked step fails
+  const offTitle = (disabled: boolean) => disabled ? t('Does not work with the other chosen blocks') : undefined
   const change = (patch: Blocks) => { setBlocks(current => ({ ...current, ...patch, ...(patch.top && !(options?.partners[patch.top as string] ?? []).includes(current.partner as string) ? { partner: null } : {}) })) }
   const stop = () => { player.stop(); setPlaying(false); setPreviewingId(null) }
   useEffect(() => () => player.close(), [player])
@@ -184,18 +191,19 @@ export default function SoundLab({ state, onCommand, onStart, stopToken }: { sta
       <p className="lab-note">{t('Sound sweep plays the sound over the simulated drive (speed climbs, lifts, brakes), looping. Change a block and the sound updates.')}</p>
       <div className="lab-chips"><button type="button" disabled={!options || !hasWinners} title={t(hasWinners ? 'Fill the blocks from your latest saved sound' : 'No saved building-block sound yet')} onClick={() => setModalOpen(true)}>{t('Load from winner')}</button>
         <button type="button" disabled={!options} onClick={() => setBlocks(options!.default)}>{t('Build from scratch')}</button></div>
+      {options && stack && <BlockDiagram stack={stack} blocks={built.recipe?.blocks ?? blocks} names={options.names} blocked={!recipe} />}
       {options && <div className="lab-build-grid">
-        <div><p className="lab-label">{t('Top texture')}</p><div className="lab-chips">{options.tops.map(top => <button key={top} type="button" aria-pressed={blocks.top === top} onClick={() => change({ top })}>{t(options.names[top])}</button>)}</div></div>
-        <div><p className="lab-label">{t('Partner (on the highest layer)')}</p><div className="lab-chips">{[null, ...(options.partners[blocks.top as string] ?? [])].map(partner => <button key={partner ?? 'none'} type="button" aria-pressed={(blocks.partner ?? null) === partner} onClick={() => change({ partner })}>{partner ? t(options.names[partner]) : t('None')}</button>)}</div></div>
-        <div><p className="lab-label">{t('Body (lowest layer)')}</p><div className="lab-chips">{options.bodies.map(body => <button key={body} type="button" aria-pressed={blocks.body === body} onClick={() => change({ body })}>{t(options.names[body])}</button>)}</div></div>
-        <div><p className="lab-label">{t('Top level')}</p><div className="lab-chips">{options.levels.map(level => <button key={level} type="button" aria-pressed={blocks.level === level} onClick={() => change({ level })}>{t(level)}</button>)}</div></div>
-        <div><p className="lab-label">{t('Pitch')}</p><div className="lab-chips">{options.pitches.map((hz, index) => <button key={hz} type="button" aria-pressed={blocks.pitch === index} onClick={() => change({ pitch: index })}>{hz} Hz</button>)}</div></div>
-        <div><p className="lab-label">{t('Brightness (acum)')}{built.recipe?.blocks && Math.abs(+built.recipe.blocks.brightness! - +(blocks.brightness ?? .5)) > .01 ? <small> → {t('reached')} {(+built.recipe.blocks.brightness!).toFixed(2)}</small> : null}</p><div className="lab-chips">{options.brightness.map(level => <button key={level} type="button" aria-pressed={Math.abs(+(blocks.brightness ?? .5) - level) < .005} onClick={() => change({ brightness: level })}>{level.toFixed(2)}</button>)}</div></div>
+        <div><p className="lab-label">{t('Top texture')}</p><div className="lab-chips">{options.tops.map(top => <button key={top} type="button" disabled={off('top', top)} title={offTitle(off('top', top))} aria-pressed={blocks.top === top} onClick={() => change({ top })}>{t(options.names[top])}</button>)}</div></div>
+        <div><p className="lab-label">{t('Partner (on the highest layer)')}</p><div className="lab-chips">{[null, ...(options.partners[blocks.top as string] ?? [])].map(partner => <button key={partner ?? 'none'} type="button" disabled={off('partner', partner)} title={offTitle(off('partner', partner))} aria-pressed={(blocks.partner ?? null) === partner} onClick={() => change({ partner })}>{partner ? t(options.names[partner]) : t('None')}</button>)}</div></div>
+        <div><p className="lab-label">{t('Body (lowest layer)')}</p><div className="lab-chips">{options.bodies.map(body => <button key={body} type="button" disabled={off('body', body)} title={offTitle(off('body', body))} aria-pressed={blocks.body === body} onClick={() => change({ body })}>{t(options.names[body])}</button>)}</div></div>
+        <div><p className="lab-label">{t('Top level')}</p><div className="lab-chips">{options.levels.map(level => <button key={level} type="button" disabled={off('level', level)} title={offTitle(off('level', level))} aria-pressed={blocks.level === level} onClick={() => change({ level })}>{t(level)}</button>)}</div></div>
+        <div><p className="lab-label">{t('Pitch')}</p><div className="lab-chips">{options.pitches.map((hz, index) => <button key={hz} type="button" disabled={off('pitch', index)} title={offTitle(off('pitch', index))} aria-pressed={blocks.pitch === index} onClick={() => change({ pitch: index })}>{hz} Hz</button>)}</div></div>
+        <div><p className="lab-label">{t('Brightness (acum)')}{built.recipe?.blocks && Math.abs(+built.recipe.blocks.brightness! - brightness) > .01 ? <small> → {t('reached')} {(+built.recipe.blocks.brightness!).toFixed(2)}</small> : null}</p><div className="lab-chips">{options.brightness.map(level => <button key={level} type="button" disabled={!!built.available && !built.available.brightness.includes(level)} title={offTitle(!!built.available && !built.available.brightness.includes(level))} aria-pressed={Math.abs(brightness - level) < .005} onClick={() => change({ brightness: level })}>{level.toFixed(2)}</button>)}</div></div>
         {options.synthTops.includes(blocks.top as string) && <div><p className="lab-label">{t('Synth knobs (Synth and Bell synth tops only)')}</p><div className="lab-chips">
-          {options.buzz.map(level => <button key={level} type="button" aria-pressed={blocks.buzz === level} onClick={() => change({ buzz: level })}>{t('Buzz')}: {t(BUZZ_NAMES[level])}</button>)}
-          <button type="button" aria-pressed={blocks.chord === 'on'} onClick={() => change({ chord: blocks.chord === 'on' ? 'off' : 'on' })}>{t('Chord (minor)')}</button>
-          <button type="button" aria-pressed={!!blocks.bell} onClick={() => change({ bell: !blocks.bell })}>{t('Bell')}</button>
-          <button type="button" aria-pressed={!!blocks.vowel} onClick={() => change({ vowel: !blocks.vowel })}>{t('Vowel')}</button></div></div>}
+          {options.buzz.map(level => <button key={level} type="button" disabled={off('buzz', level)} title={offTitle(off('buzz', level))} aria-pressed={blocks.buzz === level} onClick={() => change({ buzz: level })}>{t('Buzz')}: {t(BUZZ_NAMES[level])}</button>)}
+          <button type="button" disabled={off('chord', blocks.chord === 'on' ? 'off' : 'on')} title={offTitle(off('chord', blocks.chord === 'on' ? 'off' : 'on'))} aria-pressed={blocks.chord === 'on'} onClick={() => change({ chord: blocks.chord === 'on' ? 'off' : 'on' })}>{t('Chord (minor)')}</button>
+          <button type="button" disabled={off('bell', !blocks.bell)} title={offTitle(off('bell', !blocks.bell))} aria-pressed={!!blocks.bell} onClick={() => change({ bell: !blocks.bell })}>{t('Bell')}</button>
+          <button type="button" disabled={off('vowel', !blocks.vowel)} title={offTitle(off('vowel', !blocks.vowel))} aria-pressed={!!blocks.vowel} onClick={() => change({ vowel: !blocks.vowel })}>{t('Vowel')}</button></div></div>}
       </div>}
       {options && <details className="lab-space" onToggle={event => { if ((event.target as HTMLDetailsElement).open && !summary) void Promise.resolve(onCommand('blockSummary')).then(result => setSummary(result as Summary)) }}>
         <summary>{t('How many sounds can a session reach?')}</summary>
