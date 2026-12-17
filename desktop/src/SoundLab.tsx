@@ -8,6 +8,7 @@ import { nativeVoice } from './nativeAudio'
 import { simulatedDrive, SIMULATED_DRIVE_SECONDS } from './simulatedDrive'
 import { drawColumn } from './OverlayGraphs'
 import BlockDiagram from './BlockDiagram'
+import MotionDiagram from './MotionDiagram'
 import type { StackParams } from './stackVoice'
 
 type Blocks = Record<string, string | number | boolean | null>
@@ -30,6 +31,7 @@ export default function SoundLab({ state, onCommand, onStart, stopToken }: { sta
   const [mode, setMode] = useState<GranularMode>('rise')
   const [volume, setVolume] = useState(.7)
   const [playing, setPlaying] = useState(false)
+  const startedAt = useRef(0)  // when the sweep last started, for the motion diagram
   const [error, setError] = useState('')
   const [options, setOptions] = useState<Options | null>(null)
   const [blocks, setBlocks] = useState<Blocks>({})
@@ -169,7 +171,7 @@ export default function SoundLab({ state, onCommand, onStart, stopToken }: { sta
       analyser.current = null
       const started = await player.play(soundId, nativeVoice(recipe), fx, plain.rootHz, 'simulated', time => simulatedDrive(time % SIMULATED_DRIVE_SECONDS), mode, travel)
       analyser.current = player.analyser
-      if (started) setPlaying(true)
+      if (started) { startedAt.current = performance.now(); setPlaying(true) }
     } catch (problem) { stop(); setError(problem instanceof Error ? problem.message : 'Could not play the sound.') }
   }
   return <section className="lab" aria-label="Listening bench">
@@ -192,6 +194,7 @@ export default function SoundLab({ state, onCommand, onStart, stopToken }: { sta
       <div className="lab-chips"><button type="button" disabled={!options || !hasWinners} title={t(hasWinners ? 'Fill the blocks from your latest saved sound' : 'No saved building-block sound yet')} onClick={() => setModalOpen(true)}>{t('Load from winner')}</button>
         <button type="button" disabled={!options} onClick={() => setBlocks(options!.default)}>{t('Build from scratch')}</button></div>
       {options && stack && <BlockDiagram stack={stack} blocks={built.recipe?.blocks ?? blocks} names={options.names} blocked={!recipe} />}
+      {options && stack && <MotionDiagram rootHz={stack.rootHz} mode={mode === 'evolving' ? 'evolving' : 'rise'} playing={playing} startedAt={startedAt} />}
       {options && <div className="lab-build-grid">
         <div><p className="lab-label">{t('Top texture')}</p><div className="lab-chips">{options.tops.map(top => <button key={top} type="button" disabled={off('top', top)} title={offTitle(off('top', top))} aria-pressed={blocks.top === top} onClick={() => change({ top })}>{t(options.names[top])}</button>)}</div></div>
         <div><p className="lab-label">{t('Partner (on the highest layer)')}</p><div className="lab-chips">{[null, ...(options.partners[blocks.top as string] ?? [])].map(partner => <button key={partner ?? 'none'} type="button" disabled={off('partner', partner)} title={offTitle(off('partner', partner))} aria-pressed={(blocks.partner ?? null) === partner} onClick={() => change({ partner })}>{partner ? t(options.names[partner]) : t('None')}</button>)}</div></div>
